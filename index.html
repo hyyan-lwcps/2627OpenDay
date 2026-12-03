@@ -9,6 +9,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- QRCode.js 用於即時生成家長帶走繪本的專屬二維碼 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- html2canvas & jsPDF 用於前端即時將個人化邀請函與圖文繪本合成為可下載的 PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Google Fonts: 圓潤適合兒童閱讀的繁體中文字體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,7 +109,7 @@
 
     .hardcover-book {
       position: relative;
-      background: #6B1E14; /* 精裝硬殼書皮邊框色 */
+      background: #6B1E14;
       padding: 8px 10px 12px 10px;
       border-radius: 22px;
       box-shadow:
@@ -115,7 +118,6 @@
         inset 0 2px 6px rgba(255, 255, 255, 0.25);
     }
 
-    /* 紙張疊層厚度質感 */
     .book-pages-stack {
       position: relative;
       background: var(--xmas-cream);
@@ -127,7 +129,6 @@
       transform-style: preserve-3d;
     }
 
-    /* 雙欄對開時中央書脊凹槽與立體陰影 */
     @media (min-width: 768px) {
       .book-spine-crease {
         position: relative;
@@ -155,7 +156,6 @@
       }
     }
 
-    /* 動態 3D 翻頁覆蓋層（覆蓋在右半頁或全頁上進行 180 度真實翻轉） */
     .flipping-sheet {
       position: absolute;
       top: 0;
@@ -191,7 +191,6 @@
       border-left: 1px solid rgba(180, 150, 100, 0.3);
     }
 
-    /* 書頁翻過去時的紙張背面光影 */
     .flipping-sheet-back {
       background: linear-gradient(90deg, #F3EAD6 0%, #FFFDF7 35%, #F6EFE0 100%);
       transform: rotateY(180deg);
@@ -201,16 +200,6 @@
       justify-content: center;
     }
 
-    /* 翻頁動態光影遮罩 */
-    .flip-shade {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0) 40%);
-      opacity: 0;
-      transition: opacity 0.65s ease;
-    }
-
-    /* 向下一頁翻轉動畫（由右向左 0deg -> -180deg） */
     @keyframes flipForward3D {
       0% {
         transform: rotateY(0deg);
@@ -225,7 +214,6 @@
       }
     }
 
-    /* 向上一頁翻轉動畫（由左向右 -180deg -> 0deg） */
     @keyframes flipBackward3D {
       0% {
         transform: rotateY(-180deg);
@@ -248,7 +236,6 @@
       animation: flipBackward3D 0.68s cubic-bezier(0.38, 0.05, 0.22, 1) forwards;
     }
 
-    /* 右下角書角微捲提示（Hover/Touch 暗示可翻頁） */
     .page-corner-hint {
       position: absolute;
       bottom: 0;
@@ -266,7 +253,6 @@
       height: 48px;
     }
 
-    /* 立體發光按鈕 */
     .btn-gold {
       background: linear-gradient(180deg, #FFE082 0%, #F4B936 55%, #D99B1E 100%);
       color: #4A2500;
@@ -289,7 +275,6 @@
       box-shadow: 0 2px 0 #6B090E, 0 6px 12px rgba(0,0,0,0.3);
     }
 
-    /* 自訂訊息提示框（取代 alert） */
     #toast-box {
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
@@ -331,145 +316,139 @@
     </header>
 
     <!-- =========================================================
-         視圖一：攤位 iPad 服務生控制台（無 URL 參數時預設顯示）
+         視圖一：攤位主控台（輸入小朋友名字 ＋ 2x2x2 數碼聖誕扭蛋）
          ========================================================= -->
-    <section id="console-view" class="max-w-2xl mx-auto">
-      <div class="bg-[#FFFDF7] rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-400 relative overflow-hidden">
-        <!-- 角落裝飾 -->
-        <div class="absolute -top-6 -right-6 text-6xl opacity-15 pointer-events-none select-none">❄️</div>
-        <div class="absolute -bottom-6 -left-6 text-6xl opacity-15 pointer-events-none select-none">🎁</div>
+    <section id="console-view" class="pop-in">
+      <div class="bg-[#FFFDF7] border-4 border-amber-400 rounded-3xl p-6 sm:p-8 md:p-10 shadow-2xl">
+        
+        <!-- 故事背景導引 -->
+        <div class="bg-red-50 border-2 border-red-200 rounded-2xl p-4 sm:p-5 mb-6 text-center">
+          <p class="text-base sm:text-lg md:text-xl font-bold text-red-900 leading-relaxed">
+            🎅「不好啦！聖誕老人今晚要出發派禮物，但有兩件魔法寶物不見了！」<br class="hidden sm:inline">
+            快輸入你的名字，轉動扭蛋看看你要和哪位夥伴一起去尋寶！
+          </p>
+        </div>
 
         <!-- 步驟 1：輸入小朋友名字 -->
-        <div class="mb-7">
-          <label for="child-name-input" class="block text-lg sm:text-xl font-black text-[#164A32] mb-2 flex items-center gap-2">
-            <span class="bg-[#C81D25] text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">1</span>
-            請輸入小作家的名字：
+        <div class="max-w-md mx-auto mb-8">
+          <label for="child-name-input" class="block text-center text-lg sm:text-xl font-black text-[#164A32] mb-2">
+            ✍️ 第一步：輸入小朋友的名字（小主角）
           </label>
-          <div class="flex gap-2">
+          <div class="relative">
             <input
-              type="text"
               id="child-name-input"
+              type="text"
               maxlength="12"
-              placeholder="例如：梓軒、晴晴、Leo..."
-              class="w-full text-xl sm:text-2xl font-bold px-5 py-3.5 rounded-2xl border-3 border-amber-300 bg-amber-50/70 text-gray-800 focus:outline-none focus:border-[#C81D25] focus:bg-white transition shadow-inner"
+              placeholder="例如：梓軒、Chloe、樂樂..."
+              class="w-full text-center text-2xl sm:text-3xl font-black text-red-900 bg-amber-50/80 border-3 border-amber-400 focus:border-red-600 focus:ring-4 focus:ring-red-200 rounded-2xl py-3.5 px-4 outline-none transition placeholder:text-gray-400 placeholder:font-medium placeholder:text-lg"
             />
           </div>
         </div>
 
-        <!-- 步驟 2：數碼聖誕扭蛋機 -->
-        <div class="mb-6">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg sm:text-xl font-black text-[#164A32] flex items-center gap-2">
-              <span class="bg-[#C81D25] text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm">2</span>
-              轉動數碼扭蛋，抽出尋寶任務！
-            </h2>
-            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full">
-              智能防重複已開啟
-            </span>
-          </div>
-
-          <!-- 扭蛋機外框 -->
-          <div class="bg-gradient-to-b from-[#C81D25] to-[#8E1118] p-4 sm:p-5 rounded-3xl shadow-xl border-4 border-amber-300">
-            <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-4">
-              <!-- 轉盤 1：聖誕夥伴 -->
-              <div class="text-center">
-                <div class="text-xs sm:text-sm font-bold text-amber-200 mb-1.5 tracking-wide">聖誕夥伴</div>
-                <div id="reel-partner" class="reel-window rounded-2xl h-28 sm:h-36 flex flex-col items-center justify-center p-2">
-                  <span id="reel-partner-icon" class="text-4xl sm:text-5xl mb-1">❓</span>
-                  <span id="reel-partner-text" class="text-xs sm:text-base font-black text-gray-700 leading-tight">等待抽選</span>
-                </div>
-              </div>
-
-              <!-- 轉盤 2：奇幻地點 -->
-              <div class="text-center">
-                <div class="text-xs sm:text-sm font-bold text-amber-200 mb-1.5 tracking-wide">奇幻地點</div>
-                <div id="reel-location" class="reel-window rounded-2xl h-28 sm:h-36 flex flex-col items-center justify-center p-2">
-                  <span id="reel-location-icon" class="text-4xl sm:text-5xl mb-1">❓</span>
-                  <span id="reel-location-text" class="text-xs sm:text-base font-black text-gray-700 leading-tight">等待抽選</span>
-                </div>
-              </div>
-
-              <!-- 轉盤 3：遺失寶物 -->
-              <div class="text-center">
-                <div class="text-xs sm:text-sm font-bold text-amber-200 mb-1.5 tracking-wide">遺失寶物</div>
-                <div id="reel-item" class="reel-window rounded-2xl h-28 sm:h-36 flex flex-col items-center justify-center p-2">
-                  <span id="reel-item-icon" class="text-4xl sm:text-5xl mb-1">❓</span>
-                  <span id="reel-item-text" class="text-xs sm:text-base font-black text-gray-700 leading-tight">等待抽選</span>
-                </div>
+        <!-- 步驟 2：2 x 2 x 2 三格數碼聖誕扭蛋機 -->
+        <div class="mb-8">
+          <p class="text-center text-lg sm:text-xl font-black text-[#164A32] mb-4">
+            🎰 第二步：抽出你的專屬聖誕尋寶任務
+          </p>
+          
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 max-w-3xl mx-auto">
+            <!-- 轉盤 1：聖誕夥伴 -->
+            <div class="bg-gradient-to-b from-red-700 to-red-900 p-3 rounded-2xl shadow-lg text-center">
+              <div class="text-amber-200 font-bold text-sm mb-2 tracking-wider">① 聖誕夥伴</div>
+              <div id="reel-partner" class="reel-window rounded-xl py-5 px-2 flex flex-col items-center justify-center min-h-[128px]">
+                <span id="reel-partner-icon" class="text-5xl sm:text-6xl mb-2 select-none">❓</span>
+                <span id="reel-partner-text" class="text-lg sm:text-xl font-black text-gray-800">等待抽選</span>
               </div>
             </div>
 
-            <!-- 扭蛋啟動按鈕 -->
-            <button
-              id="spin-btn"
-              type="button"
-              onclick="spinGacha()"
-              class="btn-gold w-full py-4 rounded-2xl font-black text-xl sm:text-2xl flex items-center justify-center gap-3 cursor-pointer select-none"
-            >
-              <span class="text-2xl sm:text-3xl">🎰</span>
-              <span id="spin-btn-label">轉動聖誕魔法扭蛋！</span>
-            </button>
+            <!-- 轉盤 2：奇幻地點 -->
+            <div class="bg-gradient-to-b from-emerald-800 to-emerald-950 p-3 rounded-2xl shadow-lg text-center">
+              <div class="text-amber-200 font-bold text-sm mb-2 tracking-wider">② 尋寶地點</div>
+              <div id="reel-location" class="reel-window rounded-xl py-5 px-2 flex flex-col items-center justify-center min-h-[128px]">
+                <span id="reel-location-icon" class="text-5xl sm:text-6xl mb-2 select-none">❓</span>
+                <span id="reel-location-text" class="text-lg sm:text-xl font-black text-gray-800">等待抽選</span>
+              </div>
+            </div>
+
+            <!-- 轉盤 3：遺失寶物 -->
+            <div class="bg-gradient-to-b from-amber-600 to-amber-800 p-3 rounded-2xl shadow-lg text-center">
+              <div class="text-amber-100 font-bold text-sm mb-2 tracking-wider">③ 遺失寶物</div>
+              <div id="reel-item" class="reel-window rounded-xl py-5 px-2 flex flex-col items-center justify-center min-h-[128px]">
+                <span id="reel-item-icon" class="text-5xl sm:text-6xl mb-2 select-none">❓</span>
+                <span id="reel-item-text" class="text-lg sm:text-xl font-black text-gray-800">等待抽選</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 抽選結果與開啟繪本按鈕（抽完後顯示） -->
-        <div id="result-panel" class="hidden pop-in bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 text-center">
-          <div class="text-sm font-bold text-amber-800 mb-1">✨ 成功配對專屬聖誕繪本（編號 #<span id="matched-story-id">01</span>）</div>
-          <div id="matched-story-title" class="text-xl sm:text-2xl font-black text-[#C81D25] mb-4">
-            《魔法圖書館的金色鈴鐺》
-          </div>
-          
-          <div class="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onclick="spinGacha()"
-              class="sm:w-1/3 py-3.5 px-4 rounded-xl font-bold text-base bg-white border-2 border-gray-300 text-gray-700 hover:bg-gray-100 active:scale-95 transition cursor-pointer"
-            >
-              🔄 重新抽選
-            </button>
-            <button
-              type="button"
-              onclick="launchStorybook()"
-              class="btn-red sm:w-2/3 py-3.5 px-6 rounded-xl font-black text-lg sm:text-xl flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>📖 開啟我的專屬聖誕繪本</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 服務生快速提示列 -->
-        <div class="mt-5 pt-4 border-t border-amber-200/80 flex flex-wrap items-center justify-between text-xs text-gray-500 gap-2">
-          <span>💡 服務生小貼士：邀請小朋友親手按下金色按鈕轉動扭蛋！</span>
-          <button type="button" onclick="quickPreviewStory01()" class="underline text-emerald-700 hover:text-emerald-900 font-bold cursor-pointer">
-            直接預覽繪本 #01 效果
+        <!-- 抽獎與開啟繪本按鈕區 -->
+        <div class="flex flex-col items-center gap-4">
+          <button
+            id="spin-btn"
+            type="button"
+            onclick="spinGacha()"
+            class="btn-gold w-full max-w-md py-4 px-8 rounded-2xl text-2xl sm:text-3xl font-black tracking-wide flex items-center justify-center gap-3 cursor-pointer"
+          >
+            <span>🎲</span>
+            <span id="spin-btn-label">轉動聖誕魔法扭蛋！</span>
           </button>
+
+          <!-- 抽選完成後出現的開啟專屬繪本按鈕 -->
+          <div id="result-panel" class="hidden w-full max-w-xl mt-2 pop-in">
+            <div class="bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-3 border-amber-500 rounded-2xl p-5 text-center shadow-lg">
+              <p class="text-sm font-bold text-amber-800 mb-1">🎉 任務配對成功！專屬繪本編號 #<span id="matched-story-id">01</span></p>
+              <h2 id="matched-story-title" class="text-2xl sm:text-3xl font-black text-[#C81D25] mb-4">
+                《魔法圖書館的金色鈴鐺》
+              </h2>
+              <button
+                type="button"
+                onclick="launchStorybook()"
+                class="btn-red w-full py-4 px-6 rounded-2xl text-xl sm:text-2xl font-black flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>📖</span>
+                <span>打開我的專屬有聲繪本</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 服務生快速預覽列（方便測試第 01 本插畫效果） -->
+        <div class="mt-8 pt-4 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-gray-500">
+          <span>💡 支援 2 × 2 × 2 共 8 款奇幻組合（內建防連續重複機制）</span>
+          <button
+            type="button"
+            onclick="quickPreviewStory01()"
+            class="text-emerald-800 font-bold underline hover:text-emerald-600 cursor-pointer"
+        <!-- 服務生提示列 -->
+        <div class="mt-8 pt-4 border-t border-amber-200/80 text-center text-xs sm:text-sm text-gray-500">
+          <span>💡 支援 2 × 2 × 2 共 8 款奇幻組合（內建防連續重複機制）</span>
         </div>
       </div>
     </section>
 
     <!-- =========================================================
-         視圖二：個人化聖誕邀請函 ＋ 中軸 3D 立體翻頁有聲繪本 ＋ QR Code
+         視圖二：個人化邀請函 ＋ 實體 3D 立體翻頁繪本閱讀器
          ========================================================= -->
-    <section id="storybook-view" class="hidden">
-
-      <!-- 頂部功能操作列（音效控制 ＋ 家長 QR Code ＋ 返回控制台） -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/10 backdrop-blur-md p-3 rounded-2xl border border-white/20">
+    <section id="storybook-view" class="hidden pop-in">
+      
+      <!-- 頂部功能操作列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/15 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-white/20">
         <button
           type="button"
           onclick="returnToConsole()"
-          class="bg-white/90 hover:bg-white text-gray-800 font-bold px-3.5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5 shadow active:scale-95 transition cursor-pointer"
+          class="bg-white/90 hover:bg-white text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
         >
-          <span>⬅️</span>
+          <span>🔄</span>
           <span>下一位小朋友</span>
         </button>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2">
           <!-- 背景音樂開關 -->
           <button
             id="bgm-toggle-btn"
             type="button"
             onclick="toggleBGM()"
-            class="bg-emerald-800/90 hover:bg-emerald-700 text-amber-200 border border-amber-300/40 font-bold px-3.5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5 shadow active:scale-95 transition cursor-pointer"
+            class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3.5 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
           >
             <span id="bgm-icon">🔇</span>
             <span id="bgm-label">背景音樂：關</span>
@@ -480,114 +459,102 @@
             id="voice-toggle-btn"
             type="button"
             onclick="toggleReadAloud()"
-            class="bg-amber-400 hover:bg-amber-300 text-amber-950 font-black px-3.5 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5 shadow active:scale-95 transition cursor-pointer"
+            class="bg-red-600 hover:bg-red-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
           >
             <span id="voice-icon">🗣️</span>
             <span id="voice-label">朗讀本頁</span>
           </button>
 
-          <!-- 家長掃碼帶走按鈕 -->
+          <!-- QR Code 彈窗按鈕 -->
           <button
             type="button"
             onclick="openQrModal()"
-            class="bg-[#C81D25] hover:bg-red-600 text-white font-black px-4 py-2 rounded-xl text-sm sm:text-base flex items-center gap-1.5 shadow-lg border border-amber-300/60 active:scale-95 transition cursor-pointer"
+            class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3.5 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
           >
             <span>📱</span>
-            <span>家長掃碼帶走繪本</span>
+            <span class="hidden sm:inline">家長掃碼帶走</span>
           </button>
         </div>
       </div>
 
-      <!-- 個人化聖誕老人邀請函橫幅 -->
-      <div class="bg-gradient-to-r from-[#FFFDF7] via-[#FFF6E0] to-[#FFFDF7] border-4 border-amber-400 rounded-3xl p-4 sm:p-6 mb-6 shadow-xl relative overflow-hidden">
-        <div class="flex flex-col sm:flex-row items-center gap-4">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#C81D25] text-white flex items-center justify-center text-4xl sm:text-5xl shrink-0 shadow-md border-2 border-amber-300">
-            🎅
+      <!-- 個人化聖誕邀請函橫幅 -->
+      <div class="bg-gradient-to-r from-[#FFF8E7] via-[#FFFDF7] to-[#FFF8E7] border-4 border-amber-400 rounded-3xl p-4 sm:p-6 mb-5 shadow-xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-center gap-4">
+          <div class="text-4xl sm:text-5xl bg-red-100 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center shrink-0 border-2 border-red-300 shadow-inner">
+            💌
           </div>
-          <div class="text-center sm:text-left flex-1">
-            <div class="inline-block bg-[#C81D25] text-white text-xs font-bold px-3 py-0.5 rounded-full mb-1">
-              來自北極圖書館的聖誕魔法邀請函
+          <div class="text-center md:text-left flex-1">
+            <div class="inline-block bg-red-600 text-white text-xs sm:text-sm font-black px-3 py-0.5 rounded-full mb-1.5">
+              聖誕老人專屬邀請函
             </div>
-            <p id="invitation-text" class="text-base sm:text-xl font-bold text-gray-800 leading-relaxed">
-              Ho Ho Ho！親愛的 <span class="text-[#C81D25] font-black underline decoration-amber-400 decoration-4">小朋友</span>，聖誕老人需要你的幫忙！請跟隨 <span class="text-emerald-800 font-black">紅鼻子馴鹿</span> 前往 <span class="text-emerald-800 font-black">魔法圖書館</span>，一起尋找 <span class="text-amber-700 font-black">發光金色鈴鐺</span> 吧！
+            <p id="invitation-text" class="text-lg sm:text-xl md:text-2xl font-bold text-gray-800 leading-relaxed">
+              <!-- 由 JS 動態填入小朋友名字與任務 -->
             </p>
           </div>
         </div>
       </div>
 
-      <!-- 實體精裝書中軸 3D 立體翻頁閱讀器主體 -->
-      <div class="book-stage max-w-4xl mx-auto">
+      <!-- 實體精裝書中軸 3D 立體翻頁舞台 -->
+      <div id="book-touch-area" class="book-stage select-none">
         <div class="hardcover-book">
-          <div id="book-pages-stack" class="book-pages-stack book-spine-crease overflow-hidden">
-            
-            <!-- 繪本頂部精裝書眉欄 -->
-            <div class="bg-[#164A32] text-amber-200 px-5 py-3 flex items-center justify-between border-b-2 border-amber-400 relative z-30">
-              <div class="flex items-center gap-2 font-black text-base sm:text-lg truncate">
-                <span>📖</span>
-                <span id="book-header-title">《魔法圖書館的金色鈴鐺》</span>
-              </div>
-              <div class="text-xs sm:text-sm font-bold bg-black/25 px-3 py-1 rounded-full shrink-0">
-                小讀者：<span id="book-header-reader" class="text-white">小朋友</span>
-              </div>
-            </div>
+          
+          <!-- 精裝書頂部書眉 -->
+          <div class="bg-[#52140C] text-amber-200 px-4 py-2 rounded-t-xl mb-1.5 flex items-center justify-between text-xs sm:text-sm font-bold">
+            <span id="book-header-title" class="truncate">《魔法圖書館的金色鈴鐺》</span>
+            <span class="shrink-0">小讀者：<strong id="book-header-reader" class="text-white underline">梓軒</strong></span>
+          </div>
 
-            <!-- 雙欄對開內容區（左頁插畫、右頁故事文字，中央書脊凹槽） -->
-            <div id="book-touch-area" class="grid grid-cols-1 md:grid-cols-2 min-h-[430px] sm:min-h-[470px] relative">
+          <!-- 實體書頁堆疊區（支援 3D 中軸翻轉動畫） -->
+          <div id="book-pages-container" class="book-pages-stack book-spine-crease overflow-hidden">
+            
+            <!-- 3D 翻頁動態紙張層（翻頁時由 JS 啟動 180 度空間翻轉） -->
+            <div id="flip-animation-layer" class="hidden"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 min-h-[440px] md:min-h-[500px]">
               
-              <!-- 左頁：插畫展示區（點擊左半邊可翻回上一頁） -->
-              <div
-                onclick="handleLeftPageClick()"
-                title="點擊翻回上一頁"
-                class="bg-[#F6EFE0] p-4 sm:p-6 flex items-center justify-center relative border-b md:border-b-0 border-amber-200 cursor-pointer group"
-              >
-                <div class="w-full max-w-[340px] aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border-4 border-white bg-amber-100 relative">
+              <!-- 左頁：全幅插畫區（點擊可返回上一頁） -->
+              <div onclick="handleLeftPageClick()" title="點擊返回上一頁" class="md:col-span-6 bg-[#F6EFE0] p-4 sm:p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-amber-200/80 relative cursor-pointer group">
+                <div class="w-full max-w-[360px] aspect-[3/4] rounded-2xl overflow-hidden shadow-lg border-4 border-white bg-amber-100 relative transition-transform duration-300 group-hover:scale-[1.01]">
                   <img
                     id="page-illustration"
                     src=""
                     alt="繪本插畫"
-                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    class="w-full h-full object-cover"
                   />
-                  <!-- 頁碼角標 -->
-                  <div class="absolute bottom-2.5 left-2.5 bg-black/60 backdrop-blur-sm text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                  <!-- 頁碼浮標 -->
+                  <div class="absolute bottom-3 left-3 bg-black/65 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full">
                     第 <span id="img-page-num">1</span> 幕
                   </div>
                 </div>
               </div>
 
-              <!-- 右頁：故事文字與互動區（點擊文字區亦可翻下一頁） -->
-              <div class="p-6 sm:p-8 md:p-10 flex flex-col justify-between bg-[#FFFDF7] relative">
-                <div onclick="handleRightTextClick()" class="cursor-pointer flex-1">
-                  <div class="flex items-center justify-between mb-4">
-                    <span id="page-badge" class="bg-amber-200/80 text-amber-950 font-black text-xs sm:text-sm px-3 py-1 rounded-full">
-                      第 1 頁 / 共 4 頁
-                    </span>
-                    <span id="page-elements-tag" class="text-xs font-bold text-gray-400">
-                      🦌 紅鼻子馴鹿 • 📚 魔法圖書館
-                    </span>
-                  </div>
+              <!-- 右頁：大字體故事內文 ＋ 翻頁控制（點擊文字區也可翻下一頁） -->
+              <div class="md:col-span-6 p-6 sm:p-8 md:p-10 flex flex-col justify-between bg-[#FFFDF7] relative">
+                
+                <!-- 頂部頁數指示 -->
+                <div class="flex items-center justify-between text-sm font-bold text-amber-800/80 mb-4">
+                  <span id="page-badge" class="bg-amber-100 px-3 py-1 rounded-full">第 1 頁 / 共 4 頁</span>
+                  <span id="page-elements-tag" class="text-xs sm:text-sm text-emerald-800 font-bold">🦌 紅鼻子馴鹿 • 📚 魔法圖書館</span>
+                </div>
 
-                  <!-- 故事大字體內文 -->
-                  <p id="page-story-text" class="text-xl sm:text-2xl md:text-[26px] font-bold text-gray-800 leading-[1.78] tracking-wide mt-4 select-none">
-                    叮叮噹！雪花飄呀飄，我推開魔法圖書館的大門，高高的書架上掛滿了閃閃發亮的聖誕燈飾！
+                <!-- 故事朗讀文字區（點擊右頁可直接翻往下一頁） -->
+                <div onclick="handleRightTextClick()" title="點擊翻往下一頁" class="my-auto py-4 cursor-pointer">
+                  <p id="page-story-text" class="text-2xl sm:text-3xl font-bold text-gray-800 leading-[1.8] tracking-wide">
+                    <!-- 故事文字 -->
                   </p>
                 </div>
 
-                <!-- 底部引導與頁碼圓點 -->
-                <div class="mt-8 pt-4 border-t border-amber-200/70 relative z-30">
-                  <div class="flex items-center justify-center gap-2.5 mb-4" id="page-dots">
-                    <span class="w-3 h-3 rounded-full bg-[#C81D25]"></span>
-                    <span class="w-3 h-3 rounded-full bg-amber-200"></span>
-                    <span class="w-3 h-3 rounded-full bg-amber-200"></span>
-                    <span class="w-3 h-3 rounded-full bg-amber-200"></span>
-                  </div>
+                <!-- 底部翻頁導覽按鈕 -->
+                <div class="pt-4 border-t border-amber-200/70 relative z-30">
+                  <!-- 進度圓點 -->
+                  <div id="page-dots" class="flex justify-center gap-2.5 mb-4"></div>
 
-                  <!-- 翻頁控制按鈕 -->
-                  <div class="grid grid-cols-2 gap-3">
+                  <div class="grid grid-cols-2 gap-3 sm:gap-4">
                     <button
                       id="prev-page-btn"
                       type="button"
                       onclick="changePage(-1)"
-                      class="py-3.5 px-4 rounded-2xl font-black text-base sm:text-lg bg-amber-100 hover:bg-amber-200 text-amber-950 disabled:opacity-40 disabled:pointer-events-none transition flex items-center justify-center gap-2 cursor-pointer"
+                      class="py-3.5 px-4 rounded-2xl font-black text-lg sm:text-xl bg-amber-100 hover:bg-amber-200 text-amber-950 disabled:opacity-35 disabled:pointer-events-none transition flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>◀</span>
                       <span>上一頁</span>
@@ -597,7 +564,7 @@
                       id="next-page-btn"
                       type="button"
                       onclick="changePage(1)"
-                      class="btn-red py-3.5 px-4 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center gap-2 cursor-pointer"
+                      class="btn-red py-3.5 px-4 rounded-2xl font-black text-lg sm:text-xl flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span id="next-btn-text">下一頁</span>
                       <span>▶</span>
@@ -605,34 +572,42 @@
                   </div>
                 </div>
 
-                <!-- 右下角實體書角微捲視覺暗示 -->
-                <div id="page-corner-hint" class="page-corner-hint"></div>
+                <!-- 右下角實體書角捲起提示 -->
+                <div id="page-corner-hint" class="page-corner-hint" title="點擊或向左滑動翻頁"></div>
               </div>
-
-              <!-- 3D 立體翻頁動畫專用書頁層（動態生成並沿中央書脊 180 度翻轉） -->
-              <div id="flip-animation-layer" class="hidden"></div>
 
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 底部家長分享 QR Code 卡片（方便在旁觀望的家長隨時掃描） -->
-      <div class="max-w-4xl mx-auto mt-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-xl border-3 border-amber-400 flex flex-col sm:flex-row items-center justify-between gap-5">
-        <div class="text-center sm:text-left">
-          <div class="inline-flex items-center gap-1.5 text-xs font-black bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full mb-2">
-            <span>🎁 親子共讀紀念品</span>
+      <!-- 底部家長掃碼帶走與下載卡片 -->
+      <div class="mt-6 bg-white/95 rounded-3xl p-5 sm:p-6 shadow-xl border-2 border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-center sm:text-left flex-1">
+          <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 font-black text-xs sm:text-sm px-3 py-1 rounded-full mb-1.5">
+            <span>🎁</span><span>親子共讀紀念品</span>
           </div>
-          <h3 class="text-xl font-black text-gray-900 mb-1">
+          <h3 class="text-xl sm:text-2xl font-black text-gray-900 mb-1">
             把 <span id="qr-card-name" class="text-[#C81D25]">小朋友</span> 的專屬聖誕繪本帶回家！
           </h3>
-          <p class="text-sm sm:text-base text-gray-600">
+          <p id="qr-card-desc" class="text-sm sm:text-base text-gray-600 mb-3">
             歡迎家長用手機相機掃描右側 QR Code，即可在手機隨時重溫這本有聲聖誕繪本並分享給親友。
           </p>
+          <!-- 家長端（透過掃碼進入時）解鎖顯示下載 PDF 按鈕 -->
+          <div id="parent-download-bar" class="hidden flex-wrap items-center justify-center sm:justify-start gap-2.5">
+            <button
+              type="button"
+              onclick="downloadPersonalizedPDF(this)"
+              class="btn-red py-2.5 px-5 rounded-xl font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer"
+            >
+              <span>📥</span>
+              <span class="pdf-btn-label">下載專屬繪本到手機 (PDF)</span>
+            </button>
+          </div>
         </div>
-        <div class="bg-white p-3 rounded-2xl border-2 border-amber-300 shadow-inner shrink-0 flex flex-col items-center">
-          <div id="inline-qrcode"></div>
-          <span class="text-[11px] font-bold text-gray-400 mt-1">掃描開啟專屬連結</span>
+        <div class="flex flex-col items-center bg-white p-3 rounded-2xl border-2 border-amber-300 shadow-sm shrink-0">
+          <div id="inline-qrcode" class="w-[116px] h-[116px] flex items-center justify-center"></div>
+          <span class="text-xs font-bold text-gray-500 mt-1.5">掃描開啟專屬連結</span>
         </div>
       </div>
 
@@ -640,32 +615,44 @@
   </main>
 
   <!-- =========================================================
-       彈窗：放大版 QR Code（點擊頂部「家長掃碼帶走繪本」時開啟）
+       彈窗一：現場 iPad 展示 QR Code 供家長手機掃碼（掃碼後手機自動生成 PDF）
        ========================================================= -->
-  <div id="qr-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeQrModal(event)">
-    <div class="bg-[#FFFDF7] border-4 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl pop-in" onclick="event.stopPropagation()">
+  <div id="qr-modal" onclick="closeQrModal(event)" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#FFFDF7] border-4 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl pop-in relative">
       <div class="text-3xl mb-1">🎄📱✨</div>
       <h3 class="text-2xl font-black text-[#164A32] mb-1">
         <span id="modal-child-name" class="text-[#C81D25]">小朋友</span> 的專屬繪本
       </h3>
-      <p class="text-sm text-gray-600 mb-4">請家長使用手機相機掃描下方二維碼</p>
+      <p class="text-sm text-gray-600 mb-4">請家長使用<strong>自己手機的相機</strong>掃描下方二維碼<br>打開後將自動為您生成 PDF 紀念冊</p>
       
       <div class="bg-white p-4 rounded-2xl border-2 border-amber-300 inline-block shadow-md mb-4">
         <div id="modal-qrcode"></div>
       </div>
 
-      <div class="flex flex-col gap-2">
+      <div class="space-y-2.5">
+        <button
+          id="modal-pdf-btn"
+          type="button"
+          onclick="downloadPersonalizedPDF(this)"
+          class="btn-red w-full py-3 px-4 rounded-xl font-black text-base hidden items-center justify-center gap-2 cursor-pointer"
+        >
+          <span>📥</span>
+          <span class="pdf-btn-label">下載專屬繪本到手機 (PDF)</span>
+        </button>
+
         <button
           type="button"
           onclick="copyShareLink()"
-          class="w-full py-2.5 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer"
+          class="w-full py-2.5 px-4 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          📋 複製繪本專屬網址
+          <span>📋</span>
+          <span>複製繪本專屬網址</span>
         </button>
+
         <button
           type="button"
           onclick="closeQrModal()"
-          class="w-full py-3 px-4 rounded-xl bg-[#164A32] text-white font-black text-base transition cursor-pointer"
+          class="w-full py-3 px-4 rounded-xl bg-[#164A32] hover:bg-emerald-800 text-white font-black text-base transition cursor-pointer"
         >
           完成並返回繪本
         </button>
@@ -673,15 +660,63 @@
     </div>
   </div>
 
-  <!-- 隱藏的外部音檔播放器（若你之後在 assets/audio/ 放入真實 MP3 會自動優先播放） -->
+  <!-- =========================================================
+       彈窗二：家長手機掃碼自動生成 PDF 專屬視窗
+       ========================================================= -->
+  <div id="parent-pdf-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#FFFDF7] border-4 border-amber-400 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl pop-in">
+      <div class="text-4xl mb-2">🎁📖✨</div>
+      <h3 class="text-2xl font-black text-[#164A32] mb-1">
+        <span id="parent-modal-name" class="text-[#C81D25]">小朋友</span> 的專屬聖誕繪本
+      </h3>
+      <p id="parent-modal-status" class="text-sm font-bold text-gray-600 mb-5">
+        正在為您自動合成個人化 PDF 繪本，請稍候...
+      </p>
+
+      <!-- 生成進度動畫條 -->
+      <div id="pdf-progress-wrap" class="w-full bg-amber-100 rounded-full h-3.5 mb-5 overflow-hidden border border-amber-300">
+        <div id="pdf-progress-bar" class="bg-[#C81D25] h-full rounded-full transition-all duration-300" style="width: 15%;"></div>
+      </div>
+
+      <!-- 生成完成後顯示的手機儲存／開啟按鈕 -->
+      <div id="pdf-ready-actions" class="hidden flex-col gap-3">
+        <a
+          id="pdf-direct-download-link"
+          href="#"
+          download="聖誕專屬繪本.pdf"
+          class="btn-red w-full py-3.5 px-4 rounded-2xl font-black text-lg flex items-center justify-center gap-2 cursor-pointer no-underline"
+        >
+          <span>📥</span>
+          <span>儲存 PDF 到手機檔案</span>
+        </a>
+        <button
+          type="button"
+          onclick="openPdfInNewTab()"
+          class="w-full py-3 px-4 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-black text-base transition cursor-pointer"
+        >
+          👁️ 直接在手機開啟閱讀 / 分享
+        </button>
+        <button
+          type="button"
+          onclick="closeParentPdfModal()"
+          class="w-full py-2.5 px-4 rounded-xl bg-gray-100 text-gray-600 font-bold text-sm transition cursor-pointer"
+        >
+          關閉視窗（體驗有聲互動版）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隱藏的 PDF 排版渲染舞台 -->
+  <div id="pdf-render-stage" style="position: fixed; left: -9999px; top: 0; width: 794px; pointer-events: none; z-index: -1;"></div>
+
+  <!-- 隱藏的外部音檔播放器 -->
   <audio id="external-bgm-player" loop preload="none"></audio>
   <audio id="external-voice-player" preload="none"></audio>
 
   <script>
     /* =====================================================================
-       一、 8 本第一人稱聖誕尋寶繪本資料庫（2 夥伴 × 2 地點 × 2 寶物）
-       圖片預設路徑為 assets/images/01_1.jpg ~ 08_4.jpg
-       若本地尚未放入圖片，系統會自動產生精緻的內嵌水彩風格插畫作為預覽！
+       一、 8 本第一人稱聖誕尋寶繪本資料庫
        ===================================================================== */
     const PARTNERS = [
       { id: 'reindeer', icon: '🦌', name: '紅鼻子馴鹿' },
@@ -911,7 +946,8 @@
       isSpinning: false,
       isFlipping: false,
       bgmPlaying: false,
-      voicePlaying: false
+      voicePlaying: false,
+      isParentDevice: false
     };
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -920,310 +956,304 @@
       checkUrlParamsAndRoute();
     });
 
-    // 檢查網址參數（例如 ?name=梓軒&story=01）
     function checkUrlParamsAndRoute() {
       const params = new URLSearchParams(window.location.search);
       const nameParam = params.get('name');
       const storyParam = params.get('story');
+      const autoPdf = params.get('pdf');
 
       if (storyParam && STORIES[storyParam]) {
         currentState.childName = (nameParam && nameParam.trim()) ? nameParam.trim() : '小作家';
         currentState.storyId = storyParam;
         currentState.pageIndex = 0;
+        currentState.isParentDevice = true;
         showStorybookView();
+
+        // 若家長透過掃描 QR Code 進入（網址帶有 pdf=1），自動彈出並生成專屬 PDF
+        if (autoPdf === '1') {
+          setTimeout(() => {
+            triggerParentAutoPdfModal();
+          }, 500);
+        }
       } else {
+        currentState.isParentDevice = false;
         showConsoleView();
       }
     }
 
     function showConsoleView() {
       stopAllAudio();
-      document.getElementById('storybook-view').classList.add('hidden');
       document.getElementById('console-view').classList.remove('hidden');
-      document.getElementById('child-name-input').value = '';
-      document.getElementById('result-panel').classList.add('hidden');
-      resetReelsDisplay();
+      document.getElementById('storybook-view').classList.add('hidden');
     }
 
-    function resetReelsDisplay() {
+    function returnToConsole() {
+      try {
+        if (window.location.protocol !== 'blob:' && window.history && window.history.pushState) {
+          const cleanUrl = window.location.pathname;
+          window.history.pushState({}, '', cleanUrl);
+        }
+      } catch (e) {}
+      document.getElementById('child-name-input').value = '';
+      document.getElementById('result-panel').classList.add('hidden');
       document.getElementById('reel-partner-icon').textContent = '❓';
       document.getElementById('reel-partner-text').textContent = '等待抽選';
       document.getElementById('reel-location-icon').textContent = '❓';
       document.getElementById('reel-location-text').textContent = '等待抽選';
       document.getElementById('reel-item-icon').textContent = '❓';
       document.getElementById('reel-item-text').textContent = '等待抽選';
+      currentState.storyId = null;
+      currentState.isParentDevice = false;
+      showConsoleView();
     }
 
     /* =====================================================================
-       三、 數碼聖誕扭蛋機邏輯（含防連續重複機制）
+       三、 數碼聖誕扭蛋邏輯（含連續防重複機制）
        ===================================================================== */
+    function pickNextStoryId() {
+      const allIds = Object.keys(STORIES);
+      let recentHistory = [];
+      try {
+        recentHistory = JSON.parse(sessionStorage.getItem('xmas_recent_stories') || '[]');
+      } catch (e) {
+        recentHistory = [];
+      }
+
+      let candidates = allIds.filter(id => !recentHistory.includes(id));
+      if (candidates.length === 0) {
+        candidates = allIds.filter(id => id !== recentHistory[recentHistory.length - 1]);
+      }
+
+      const chosenId = candidates[Math.floor(Math.random() * candidates.length)];
+      recentHistory.push(chosenId);
+      if (recentHistory.length > 3) recentHistory.shift();
+      try {
+        sessionStorage.setItem('xmas_recent_stories', JSON.stringify(recentHistory));
+      } catch (e) {}
+
+      return chosenId;
+    }
+
     function spinGacha() {
       if (currentState.isSpinning) return;
 
       const nameInput = document.getElementById('child-name-input').value.trim();
       if (!nameInput) {
-        showToast('請先輸入小朋友的名字喔！✏️');
+        showToast('請先輸入小朋友的名字喔！✍️');
         document.getElementById('child-name-input').focus();
         return;
       }
 
-      currentState.isSpinning = true;
       currentState.childName = nameInput;
+      currentState.isSpinning = true;
 
       const spinBtn = document.getElementById('spin-btn');
       const spinLabel = document.getElementById('spin-btn-label');
+      const resultPanel = document.getElementById('result-panel');
+
       spinBtn.disabled = true;
       spinLabel.textContent = '魔法扭蛋轉動中...';
-      document.getElementById('result-panel').classList.add('hidden');
+      resultPanel.classList.add('hidden');
 
-      // 播放抽獎音效
-      playSpinSound();
+      const targetId = pickNextStoryId();
+      const targetStory = STORIES[targetId];
 
-      // 加入轉動視覺效果
       const reels = [
-        document.getElementById('reel-partner'),
-        document.getElementById('reel-location'),
-        document.getElementById('reel-item')
+        { el: document.getElementById('reel-partner'), iconEl: document.getElementById('reel-partner-icon'), textEl: document.getElementById('reel-partner-text'), pool: PARTNERS, target: targetStory.partner, stopAt: 900 },
+        { el: document.getElementById('reel-location'), iconEl: document.getElementById('reel-location-icon'), textEl: document.getElementById('reel-location-text'), pool: LOCATIONS, target: targetStory.location, stopAt: 1450 },
+        { el: document.getElementById('reel-item'), iconEl: document.getElementById('reel-item-icon'), textEl: document.getElementById('reel-item-text'), pool: ITEMS, target: targetStory.item, stopAt: 2000 }
       ];
-      reels.forEach(r => r.classList.add('reel-spinning'));
 
-      // 模擬轉盤滾動跳字
-      const spinInterval = setInterval(() => {
-        const p = PARTNERS[Math.floor(Math.random() * PARTNERS.length)];
-        const l = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
-        const it = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+      reels.forEach(r => {
+        r.el.classList.add('reel-spinning');
+        let tick = 0;
+        r.timer = setInterval(() => {
+          const sample = r.pool[tick % r.pool.length];
+          r.iconEl.textContent = sample.icon;
+          r.textEl.textContent = sample.name;
+          tick++;
+        }, 90);
 
-        document.getElementById('reel-partner-icon').textContent = p.icon;
-        document.getElementById('reel-partner-text').textContent = p.name;
-        document.getElementById('reel-location-icon').textContent = l.icon;
-        document.getElementById('reel-location-text').textContent = l.name;
-        document.getElementById('reel-item-icon').textContent = it.icon;
-        document.getElementById('reel-item-text').textContent = it.name;
-      }, 95);
+        setTimeout(() => {
+          clearInterval(r.timer);
+          r.el.classList.remove('reel-spinning');
+          r.iconEl.textContent = r.target.icon;
+          r.textEl.textContent = r.target.name;
+          playBellChime();
+        }, r.stopAt);
+      });
 
-      // 智能防重複抽選故事 ID（排除上一位小朋友抽中的故事）
-      const allIds = Object.keys(STORIES);
-      const lastDrawnId = localStorage.getItem('xmas_last_story_id');
-      const candidateIds = allIds.filter(id => id !== lastDrawnId && id !== currentState.storyId);
-      const pool = candidateIds.length > 0 ? candidateIds : allIds;
-      const chosenId = pool[Math.floor(Math.random() * pool.length)];
-      const chosenStory = STORIES[chosenId];
-
-      // 1.3 秒後逐一停下揭曉結果
       setTimeout(() => {
-        clearInterval(spinInterval);
-        reels.forEach(r => r.classList.remove('reel-spinning'));
-
-        // 顯示最終抽中的三個元素
-        document.getElementById('reel-partner-icon').textContent = chosenStory.partner.icon;
-        document.getElementById('reel-partner-text').textContent = chosenStory.partner.name;
-        document.getElementById('reel-location-icon').textContent = chosenStory.location.icon;
-        document.getElementById('reel-location-text').textContent = chosenStory.location.name;
-        document.getElementById('reel-item-icon').textContent = chosenStory.item.icon;
-        document.getElementById('reel-item-text').textContent = chosenStory.item.name;
-
-        playSuccessChime();
-
-        currentState.storyId = chosenId;
-        localStorage.setItem('xmas_last_story_id', chosenId);
-
-        document.getElementById('matched-story-id').textContent = chosenId;
-        document.getElementById('matched-story-title').textContent = chosenStory.title;
-        document.getElementById('result-panel').classList.remove('hidden');
-
-        spinBtn.disabled = false;
-        spinLabel.textContent = '轉動聖誕魔法扭蛋！';
+        currentState.storyId = targetId;
         currentState.isSpinning = false;
-      }, 1350);
+        spinBtn.disabled = false;
+        spinLabel.textContent = '再轉一次魔法扭蛋';
+
+        document.getElementById('matched-story-id').textContent = targetId;
+        document.getElementById('matched-story-title').textContent = targetStory.title;
+        resultPanel.classList.remove('hidden');
+      }, 2150);
     }
 
-    // 服務生快速預覽繪本 #01 測試功能
-    function quickPreviewStory01() {
-      const nameInput = document.getElementById('child-name-input').value.trim();
-      currentState.childName = nameInput || '梓軒';
-      currentState.storyId = '01';
-      launchStorybook();
-    }
-
-    // 進入繪本閱讀器並更新網址參數（方便家長掃碼帶走）
     function launchStorybook() {
       if (!currentState.storyId) return;
-      const url = new URL(window.location.href);
-      url.searchParams.set('name', currentState.childName);
-      url.searchParams.set('story', currentState.storyId);
-      
-      try {
-        window.history.pushState({}, '', url.toString());
-      } catch (e) {
-        // 在部分沙盒預覽環境若限制 pushState 則忽略錯誤繼續渲染
-      }
-
       currentState.pageIndex = 0;
+      try {
+        if (window.location.protocol !== 'blob:' && window.history && window.history.pushState) {
+          const newUrl = `${window.location.pathname}?name=${encodeURIComponent(currentState.childName)}&story=${currentState.storyId}`;
+          window.history.pushState({}, '', newUrl);
+        }
+      } catch (e) {}
       showStorybookView();
     }
 
-    function returnToConsole() {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('name');
-      url.searchParams.delete('story');
-      try {
-        window.history.pushState({}, '', url.toString());
-      } catch (e) {}
-      showConsoleView();
-    }
-
     /* =====================================================================
-       四、 繪本渲染、實體精裝書中軸 3D 立體翻頁引擎與插畫自動備援
+       四、 繪本視圖渲染與中軸 3D 立體翻頁邏輯
        ===================================================================== */
     function showStorybookView() {
+      const story = STORIES[currentState.storyId];
+      if (!story) return;
+
       document.getElementById('console-view').classList.add('hidden');
       document.getElementById('storybook-view').classList.remove('hidden');
 
-      const story = STORIES[currentState.storyId];
       const name = currentState.childName;
-
-      // 填入個人化邀請函
       document.getElementById('invitation-text').innerHTML = `
-        Ho Ho Ho！親愛的 <span class="text-[#C81D25] font-black underline decoration-amber-400 decoration-4">${escapeHtml(name)}</span>，聖誕老人需要你的幫忙！請跟隨
-        <span class="text-emerald-800 font-black">${story.partner.icon} ${story.partner.name}</span> 前往
-        <span class="text-emerald-800 font-black">${story.location.icon} ${story.location.name}</span>，一起尋找
-        <span class="text-amber-700 font-black">${story.item.icon} ${story.item.name}</span> 吧！
+        Ho Ho Ho！親愛的 <span class="text-[#C81D25] font-black underline decoration-amber-400 decoration-4">${escapeHtml(name)}</span>，聖誕老人需要你的幫忙！請跟隨 <span class="text-emerald-800 font-black">${story.partner.icon} ${story.partner.name}</span> 前往 <span class="text-emerald-800 font-black">${story.location.icon} ${story.location.name}</span>，一起尋找 <span class="text-amber-700 font-black">${story.item.icon} ${story.item.name}</span> 吧！
       `;
 
-      // 更新書名與小讀者名字
       document.getElementById('book-header-title').textContent = story.title;
       document.getElementById('book-header-reader').textContent = name;
       document.getElementById('qr-card-name').textContent = name;
-      document.getElementById('modal-child-name').textContent = name;
+      const modalChildNameEl = document.getElementById('modal-child-name');
+      if (modalChildNameEl) modalChildNameEl.textContent = name;
+
+      const parentDownloadBar = document.getElementById('parent-download-bar');
+      const modalPdfBtn = document.getElementById('modal-pdf-btn');
+      const qrCardDesc = document.getElementById('qr-card-desc');
+
+      if (currentState.isParentDevice) {
+        if (parentDownloadBar) {
+          parentDownloadBar.classList.remove('hidden');
+          parentDownloadBar.classList.add('flex');
+        }
+        if (modalPdfBtn) {
+          modalPdfBtn.classList.remove('hidden');
+          modalPdfBtn.classList.add('flex');
+        }
+        qrCardDesc.innerHTML = '歡迎重溫專屬有聲聖誕繪本！點擊下方按鈕即可把繪本儲存為 <strong>PDF 紀念冊</strong> 到手機裡。';
+      } else {
+        if (parentDownloadBar) {
+          parentDownloadBar.classList.add('hidden');
+          parentDownloadBar.classList.remove('flex');
+        }
+        if (modalPdfBtn) {
+          modalPdfBtn.classList.add('hidden');
+          modalPdfBtn.classList.remove('flex');
+        }
+        qrCardDesc.innerHTML = '請家長用<strong>自己的手機相機</strong>掃描右側 QR Code，手機打開後將<strong>自動為您生成個人化 PDF 繪本</strong>！';
+      }
 
       renderBookPage(0, 0);
       generateShareQRCodes();
     }
 
-    function renderBookPage(targetIndex, direction) {
+    function renderBookPage(index, direction = 0) {
       const story = STORIES[currentState.storyId];
-      const targetPage = story.pages[targetIndex];
-      const currentPage = story.pages[currentState.pageIndex];
+      const pageData = story.pages[index];
+      const total = story.pages.length;
 
-      const applyPageData = (pageObj, idx) => {
-        document.getElementById('page-badge').textContent = `第 ${idx + 1} 頁 / 共 ${story.pages.length} 頁`;
-        document.getElementById('img-page-num').textContent = idx + 1;
-        document.getElementById('page-elements-tag').textContent = `${story.partner.icon} ${story.partner.name} • ${story.location.icon} ${story.location.name}`;
-        document.getElementById('page-story-text').textContent = pageObj.text;
+      const imgEl = document.getElementById('page-illustration');
+      const textEl = document.getElementById('page-story-text');
 
-        const imgEl = document.getElementById('page-illustration');
-        imgEl.onerror = function() {
+      if (direction !== 0) {
+        trigger3DPageFlip(direction, pageData.text, story.pages[index + direction]?.text || pageData.text);
+        playPageFlipSound();
+      }
+
+      setTimeout(() => {
+        imgEl.onerror = function () {
           this.onerror = null;
-          this.src = buildFallbackWatercolorSVG(story, idx);
+          this.src = createFallbackIllustration(story, index);
         };
-        imgEl.src = pageObj.image;
+        imgEl.src = pageData.image;
 
-        // 更新頁碼指示圓點
-        const dotsContainer = document.getElementById('page-dots');
-        dotsContainer.innerHTML = story.pages.map((_, i) => `
-          <button type="button" onclick="jumpToPage(${i})" aria-label="跳至第 ${i + 1} 頁"
-            class="h-3 rounded-full transition-all cursor-pointer ${i === idx ? 'w-8 bg-[#C81D25]' : 'w-3 bg-amber-300 hover:bg-amber-400'}">
-          </button>
-        `).join('');
+        document.getElementById('img-page-num').textContent = index + 1;
+        document.getElementById('page-badge').textContent = `第 ${index + 1} 頁 / 共 ${total} 頁`;
+        document.getElementById('page-elements-tag').textContent = `${story.partner.icon} ${story.partner.name} • ${story.location.icon} ${story.location.name}`;
+        textEl.textContent = pageData.text;
 
-        // 更新按鈕與書角捲起提示
-        document.getElementById('prev-page-btn').disabled = (idx === 0);
+        const dotsEl = document.getElementById('page-dots');
+        dotsEl.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const dot = document.createElement('span');
+          dot.className = i === index
+            ? 'w-7 h-3 rounded-full bg-[#C81D25] transition-all'
+            : 'w-3 h-3 rounded-full bg-amber-200 transition-all';
+          dotsEl.appendChild(dot);
+        }
+
+        document.getElementById('prev-page-btn').disabled = (index === 0);
         const nextBtnText = document.getElementById('next-btn-text');
         const cornerHint = document.getElementById('page-corner-hint');
-        if (idx === story.pages.length - 1) {
+        if (index === total - 1) {
           nextBtnText.textContent = '已完成尋寶 🎉';
           cornerHint.classList.add('hidden');
         } else {
           nextBtnText.textContent = '下一頁';
           cornerHint.classList.remove('hidden');
         }
-      };
 
-      // 無動畫（初次載入）
-      if (!direction) {
-        currentState.pageIndex = targetIndex;
-        applyPageData(targetPage, targetIndex);
-        return;
-      }
+        if (currentState.voicePlaying) {
+          speakCurrentPage();
+        }
+      }, direction !== 0 ? 220 : 0);
+    }
 
-      // 執行真實中軸 3D 翻紙動畫
-      if (currentState.isFlipping) return;
-      currentState.isFlipping = true;
-      playPaperRustleSound();
-
+    function trigger3DPageFlip(direction, newText, oldText) {
       const flipLayer = document.getElementById('flip-animation-layer');
-      const isForward = direction > 0;
+      if (!flipLayer) return;
 
-      // 建立立體書頁：正面顯示翻頁前的右側文字頁，背面顯示翻過去的紙張光影與下一幕預告
-      const frontText = isForward ? currentPage.text : targetPage.text;
-      const frontPageNum = isForward ? (currentState.pageIndex + 1) : (targetIndex + 1);
-      const backBadge = isForward ? `第 ${targetIndex + 1} 幕` : `第 ${currentState.pageIndex + 1} 幕`;
+      currentState.isFlipping = true;
+      const isForward = direction > 0;
+      const frontText = isForward ? oldText : newText;
 
       flipLayer.className = `flipping-sheet ${isForward ? 'animate-flip-forward' : 'animate-flip-backward'}`;
       flipLayer.innerHTML = `
-        <div class="flipping-sheet-front p-6 sm:p-8 md:p-10 flex flex-col justify-between">
-          <div>
-            <div class="mb-4">
-              <span class="bg-amber-200/80 text-amber-950 font-black text-xs sm:text-sm px-3 py-1 rounded-full">
-                第 ${frontPageNum} 頁 / 共 ${story.pages.length} 頁
-              </span>
-            </div>
-            <p class="text-xl sm:text-2xl md:text-[26px] font-bold text-gray-800 leading-[1.78] tracking-wide mt-4">
-              ${escapeHtml(frontText)}
-            </p>
-          </div>
-          <div class="flip-shade"></div>
+        <div class="flipping-sheet-front p-6 sm:p-8 md:p-10 flex flex-col justify-center">
+          <p class="text-xl sm:text-2xl font-bold text-gray-700 leading-[1.78] opacity-85 line-clamp-5">
+            ${escapeHtml(frontText)}
+          </p>
         </div>
-        <div class="flipping-sheet-back p-6">
-          <div class="text-center opacity-45 select-none">
-            <div class="text-5xl mb-2">${story.location.icon}</div>
-            <div class="text-sm font-black text-amber-900 tracking-widest">${backBadge}</div>
+        <div class="flipping-sheet-back">
+          <div class="text-center opacity-35 select-none">
+            <div class="text-5xl mb-2">🎄</div>
+            <div class="text-xs font-black tracking-widest text-amber-900">聖誕奇妙書屋</div>
           </div>
         </div>
       `;
 
-      // 若是向下一頁翻，底層右側立即預載目標新頁（當上層書頁向左掀開時自然露出新頁）
-      if (isForward) {
-        applyPageData(targetPage, targetIndex);
-      }
-
-      // 動畫進行到一半（書頁垂直於螢幕瞬間）切換左側插畫
       setTimeout(() => {
-        if (!isForward) {
-          applyPageData(targetPage, targetIndex);
-        }
-      }, 330);
-
-      // 動畫結束後清理立體書頁層
-      setTimeout(() => {
-        currentState.pageIndex = targetIndex;
         flipLayer.className = 'hidden';
         flipLayer.innerHTML = '';
         currentState.isFlipping = false;
-      }, 690);
+      }, 700);
     }
 
     function changePage(delta) {
       if (currentState.isFlipping) return;
-      stopVoiceOnly();
       const story = STORIES[currentState.storyId];
-      const nextIndex = currentState.pageIndex + delta;
+      const nextIdx = currentState.pageIndex + delta;
 
-      if (nextIndex < 0) return;
-      if (nextIndex >= story.pages.length) {
-        // 最後一頁點擊「已完成尋寶」時彈出 QR Code 方便家長掃描
+      if (nextIdx < 0) return;
+      if (nextIdx >= story.pages.length) {
         openQrModal();
+        showToast('太棒了！你成功幫聖誕老人找回寶物啦！🎉');
         return;
       }
 
-      renderBookPage(nextIndex, delta);
-    }
-
-    function jumpToPage(idx) {
-      if (idx === currentState.pageIndex || currentState.isFlipping) return;
-      stopVoiceOnly();
-      const delta = idx > currentState.pageIndex ? 1 : -1;
-      renderBookPage(idx, delta);
+      currentState.pageIndex = nextIdx;
+      renderBookPage(nextIdx, delta);
     }
 
     function handleLeftPageClick() {
@@ -1233,310 +1263,55 @@
     }
 
     function handleRightTextClick() {
-      const story = STORIES[currentState.storyId];
-      if (currentState.pageIndex < story.pages.length - 1) {
-        changePage(1);
-      }
+      changePage(1);
     }
 
-    // 支援平板/手機左右滑動翻頁
     function setupSwipeGestures() {
       const touchArea = document.getElementById('book-touch-area');
       let startX = 0;
-
       touchArea.addEventListener('touchstart', (e) => {
         startX = e.changedTouches[0].screenX;
       }, { passive: true });
 
       touchArea.addEventListener('touchend', (e) => {
         const endX = e.changedTouches[0].screenX;
-        const diffX = endX - startX;
-        if (Math.abs(diffX) > 45) {
-          if (diffX < 0) changePage(1);  // 向左滑 -> 下一頁
-          else changePage(-1);           // 向右滑 -> 上一頁
+        const diff = startX - endX;
+        if (Math.abs(diff) > 45) {
+          if (diff > 0) changePage(1);
+          else changePage(-1);
         }
       }, { passive: true });
     }
 
-    // 若尚未上傳本地圖片，動態生成具水彩質感與第一人稱紅手套的預覽插畫
-    function buildFallbackWatercolorSVG(story, pageIdx) {
-      const isLibrary = story.location.id === 'library';
-      const bgTop = isLibrary ? '#3B2818' : '#7A2E4D';
-      const bgBottom = isLibrary ? '#D9A760' : '#F6B8D0';
-      const sceneEmojis = [
-        `${story.location.icon} ✨ 🎄`,
-        `${story.partner.icon} 💬 ❓`,
-        `🧤 📖 ${story.item.icon}`,
-        `🎅 ${story.partner.icon} 🎁`
-      ];
-      const sceneLabels = [
-        `走進${story.location.name}`,
-        `遇見${story.partner.name}`,
-        `發現${story.item.name}！`,
-        `聖誕老人開心道謝`
-      ];
-
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
-          <defs>
-            <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${bgTop}"/>
-              <stop offset="100%" stop-color="${bgBottom}"/>
-            </linearGradient>
-            <radialGradient id="glow" cx="50%" cy="45%" r="50%">
-              <stop offset="0%" stop-color="#FFF6CC" stop-opacity="0.85"/>
-              <stop offset="100%" stop-color="#FFF6CC" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-          <rect width="600" height="800" fill="url(#bg)"/>
-          <circle cx="300" cy="360" r="240" fill="url(#glow)"/>
-          <!-- 暖色光點 -->
-          <circle cx="120" cy="140" r="8" fill="#FFE082" opacity="0.8"/>
-          <circle cx="480" cy="180" r="10" fill="#FFE082" opacity="0.7"/>
-          <circle cx="160" cy="520" r="6" fill="#FFFFFF" opacity="0.7"/>
-          <circle cx="450" cy="490" r="9" fill="#FFE082" opacity="0.8"/>
-          <!-- 中央主題圖示 -->
-          <text x="300" y="365" font-size="115" text-anchor="middle" dominant-baseline="middle">${sceneEmojis[pageIdx]}</text>
-          <!-- 第一人稱溫暖紅手套 -->
-          <g transform="translate(155, 630) rotate(-12)">
-            <rect x="0" y="45" width="75" height="140" rx="20" fill="#1E6B43"/>
-            <rect x="-5" y="0" width="85" height="95" rx="42" fill="#D62828"/>
-            <ellipse cx="75" cy="48" rx="22" ry="16" fill="#D62828"/>
-          </g>
-          <g transform="translate(365, 615) rotate(12)">
-            <rect x="0" y="45" width="75" height="140" rx="20" fill="#1E6B43"/>
-            <rect x="-5" y="0" width="85" height="95" rx="42" fill="#D62828"/>
-            <ellipse cx="0" cy="48" rx="22" ry="16" fill="#D62828"/>
-          </g>
-          <!-- 底部預覽提示標籤 -->
-          <rect x="70" y="470" width="460" height="74" rx="20" fill="rgba(255,253,247,0.92)"/>
-          <text x="300" y="502" font-family="sans-serif" font-size="24" font-weight="bold" fill="#5C3A18" text-anchor="middle">${sceneLabels[pageIdx]}</text>
-          <text x="300" y="530" font-family="sans-serif" font-size="16" fill="#8C6D46" text-anchor="middle">（放入 assets/images/${story.id}_${pageIdx + 1}.jpg 即顯示專屬插畫）</text>
-        </svg>
-      `;
-      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    }
-
     /* =====================================================================
-       五、 雙音軌系統：聖誕八音盒背景音樂 ＋ 故事語音朗讀 ＋ 翻紙音效
+       五、 雙音軌控制（背景音樂 BGM ＋ 粵語故事朗讀 ＋ 翻紙音效）
        ===================================================================== */
     let audioCtx = null;
-    let bgmTimer = null;
+    let bgmInterval = null;
 
     function getAudioContext() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContext();
+        if (AudioContext) audioCtx = new AudioContext();
       }
-      if (audioCtx.state === 'suspended') {
+      if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume();
       }
       return audioCtx;
     }
 
-    // 切換背景音樂（優先嘗試外部 MP3，若無則使用內建柔和聖誕八音盒旋律）
-    function toggleBGM() {
-      if (currentState.bgmPlaying) {
-        stopBGM();
-      } else {
-        startBGM();
-      }
-    }
-
-    function startBGM() {
-      currentState.bgmPlaying = true;
-      updateBgmButtonUI(true);
-
-      const story = STORIES[currentState.storyId];
-      const bgmType = story ? story.location.bgmType : 'library';
-      const externalPlayer = document.getElementById('external-bgm-player');
-      externalPlayer.src = `assets/audio/bgm_${bgmType}.mp3`;
-      externalPlayer.volume = 0.25;
-
-      // 嘗試播放外部 MP3；若檔案不存在則無縫啟動內建 Web Audio 八音盒
-      externalPlayer.play().catch(() => {
-        startSynthesizedMusicBox(bgmType);
-      });
-    }
-
-    function stopBGM() {
-      currentState.bgmPlaying = false;
-      updateBgmButtonUI(false);
-
-      const externalPlayer = document.getElementById('external-bgm-player');
-      externalPlayer.pause();
-
-      if (bgmTimer) {
-        clearInterval(bgmTimer);
-        bgmTimer = null;
-      }
-    }
-
-    function updateBgmButtonUI(isPlaying) {
-      const icon = document.getElementById('bgm-icon');
-      const label = document.getElementById('bgm-label');
-      if (isPlaying) {
-        icon.textContent = '🎵';
-        label.textContent = '背景音樂：開';
-      } else {
-        icon.textContent = '🔇';
-        label.textContent = '背景音樂：關';
-      }
-    }
-
-    // 內建聖誕八音盒合成器（圖書館：平安夜溫柔版 / 糖果屋：Jingle Bells 輕快版）
-    function startSynthesizedMusicBox(type) {
-      if (bgmTimer) clearInterval(bgmTimer);
-      const ctx = getAudioContext();
-
-      const N = {
-        C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
-        C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, R: 0
-      };
-
-      const libraryMelody = [
-        N.G4, N.A4, N.G4, N.E4, N.R, N.G4, N.A4, N.G4, N.E4, N.R,
-        N.D5, N.D5, N.B4, N.R, N.C5, N.C5, N.G4, N.R,
-        N.A4, N.A4, N.C5, N.B4, N.A4, N.G4, N.A4, N.G4, N.E4, N.R
-      ];
-
-      const candyMelody = [
-        N.E5, N.E5, N.E5, N.R, N.E5, N.E5, N.E5, N.R,
-        N.E5, N.G5, N.C5, N.D5, N.E5, N.R, N.R, N.R,
-        N.F5, N.F5, N.F5, N.F5, N.F5, N.E5, N.E5, N.E5,
-        N.E5, N.D5, N.D5, N.E5, N.D5, N.R, N.G5, N.R
-      ];
-
-      const melody = type === 'candy' ? candyMelody : libraryMelody;
-      const tempoMs = type === 'candy' ? 320 : 480;
-      let step = 0;
-
-      bgmTimer = setInterval(() => {
-        if (!currentState.bgmPlaying) return;
-        const freq = melody[step % melody.length];
-        step++;
-        if (freq > 0) {
-          playMusicBoxNote(ctx, freq, 0.045);
-        }
-      }, tempoMs);
-    }
-
-    function playMusicBoxNote(ctx, freq, volume) {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.8);
-    }
-
-    // 語音朗讀本頁故事（優先播放 assets/audio/voice_XX_X.mp3，若無則啟動瀏覽器粵語/中文語音朗讀）
-    function toggleReadAloud() {
-      if (currentState.voicePlaying) {
-        stopVoiceOnly();
-      } else {
-        startReadAloud();
-      }
-    }
-
-    function startReadAloud() {
-      stopVoiceOnly();
-      const story = STORIES[currentState.storyId];
-      const page = story.pages[currentState.pageIndex];
-      const voicePlayer = document.getElementById('external-voice-player');
-
-      currentState.voicePlaying = true;
-      updateVoiceButtonUI(true);
-
-      // 嘗試播放預錄音檔（例如 assets/audio/voice_01_1.mp3）
-      voicePlayer.src = `assets/audio/voice_${story.id}_${currentState.pageIndex + 1}.mp3`;
-      voicePlayer.onended = () => stopVoiceOnly();
-      voicePlayer.play().catch(() => {
-        // 若無預錄音檔，使用瀏覽器內建語音合成（優先選取香港粵語 zh-HK）
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(page.text);
-          const voices = window.speechSynthesis.getVoices();
-          const hkVoice = voices.find(v => v.lang.includes('zh-HK')) || voices.find(v => v.lang.includes('zh'));
-          if (hkVoice) utterance.voice = hkVoice;
-          utterance.lang = 'zh-HK';
-          utterance.rate = 0.92; // 適合幼稚園生的溫柔語速
-          utterance.pitch = 1.08;
-          utterance.onend = () => stopVoiceOnly();
-          utterance.onerror = () => stopVoiceOnly();
-          window.speechSynthesis.speak(utterance);
-        } else {
-          stopVoiceOnly();
-          showToast('此瀏覽器暫不支援自動朗讀');
-        }
-      });
-    }
-
-    function stopVoiceOnly() {
-      currentState.voicePlaying = false;
-      updateVoiceButtonUI(false);
-      const voicePlayer = document.getElementById('external-voice-player');
-      voicePlayer.pause();
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    }
-
-    function updateVoiceButtonUI(isReading) {
-      const icon = document.getElementById('voice-icon');
-      const label = document.getElementById('voice-label');
-      if (isReading) {
-        icon.textContent = '⏹️';
-        label.textContent = '停止朗讀';
-      } else {
-        icon.textContent = '🗣️';
-        label.textContent = '朗讀本頁';
-      }
-    }
-
-    function stopAllAudio() {
-      stopBGM();
-      stopVoiceOnly();
-    }
-
-    // 互動音效：扭蛋轉動、抽中驚喜
-    function playSpinSound() {
+    function playPageFlipSound() {
       try {
         const ctx = getAudioContext();
-        [330, 392, 440, 523].forEach((f, i) => {
-          setTimeout(() => playMusicBoxNote(ctx, f, 0.08), i * 85);
-        });
-      } catch (e) {}
-    }
-
-    function playSuccessChime() {
-      try {
-        const ctx = getAudioContext();
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          setTimeout(() => playMusicBoxNote(ctx, f, 0.12), i * 110);
-        });
-      } catch (e) {}
-    }
-
-    // 合成真實實體紙張「沙沙」翻頁音效（白噪音帶通濾波器模擬紙張摩擦聲）
-    function playPaperRustleSound() {
-      try {
-        const ctx = getAudioContext();
-        const duration = 0.42;
-        const bufferSize = Math.floor(ctx.sampleRate * duration);
+        if (!ctx) return;
+        const duration = 0.24;
+        const bufferSize = ctx.sampleRate * duration;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
 
         for (let i = 0; i < bufferSize; i++) {
-          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+          const env = Math.sin((i / bufferSize) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env * 0.25;
         }
 
         const noise = ctx.createBufferSource();
@@ -1544,31 +1319,163 @@
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(900, ctx.currentTime);
+        filter.frequency.setValueAtTime(1100, ctx.currentTime);
         filter.frequency.exponentialRampToValueAtTime(2400, ctx.currentTime + duration);
         filter.Q.value = 1.4;
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.01, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0.22, ctx.currentTime + 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        gain.gain.setValueAtTime(0.35, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
 
         noise.connect(filter);
         filter.connect(gain);
         gain.connect(ctx.destination);
-
         noise.start();
-        noise.stop(ctx.currentTime + duration);
       } catch (e) {}
+    }
+
+    function playBellChime() {
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1567.98, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function toggleBGM() {
+      const btnIcon = document.getElementById('bgm-icon');
+      const btnLabel = document.getElementById('bgm-label');
+      const extPlayer = document.getElementById('external-bgm-player');
+      const story = STORIES[currentState.storyId];
+
+      if (currentState.bgmPlaying) {
+        currentState.bgmPlaying = false;
+        btnIcon.textContent = '🔇';
+        btnLabel.textContent = '背景音樂：關';
+        extPlayer.pause();
+        if (bgmInterval) {
+          clearInterval(bgmInterval);
+          bgmInterval = null;
+        }
+      } else {
+        currentState.bgmPlaying = true;
+        btnIcon.textContent = '🎵';
+        btnLabel.textContent = '背景音樂：開';
+
+        const bgmFile = story.location.bgmType === 'library'
+          ? 'assets/audio/bgm_library.mp3'
+          : 'assets/audio/bgm_candy.mp3';
+
+        extPlayer.src = bgmFile;
+        extPlayer.volume = 0.25;
+        extPlayer.play().catch(() => {
+          startSynthChristmasMusicBox(story.location.bgmType);
+        });
+      }
+    }
+
+    function startSynthChristmasMusicBox(type) {
+      if (bgmInterval) clearInterval(bgmInterval);
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const melody = type === 'library'
+        ? [392, 659.25, 587.33, 523.25, 392, 0, 392, 659.25, 587.33, 523.25, 440, 0]
+        : [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0, 659.25, 783.99, 523.25, 587.33, 659.25, 0];
+
+      let step = 0;
+      bgmInterval = setInterval(() => {
+        if (!currentState.bgmPlaying) return;
+        const freq = melody[step % melody.length];
+        if (freq > 0) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + 0.55);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.55);
+        }
+        step++;
+      }, 480);
+    }
+
+    function toggleReadAloud() {
+      if (currentState.voicePlaying) {
+        stopVoice();
+      } else {
+        currentState.voicePlaying = true;
+        document.getElementById('voice-icon').textContent = '⏹️';
+        document.getElementById('voice-label').textContent = '停止朗讀';
+        speakCurrentPage();
+      }
+    }
+
+    function speakCurrentPage() {
+      const story = STORIES[currentState.storyId];
+      const pageNum = currentState.pageIndex + 1;
+      const text = story.pages[currentState.pageIndex].text;
+      const extVoice = document.getElementById('external-voice-player');
+
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      extVoice.pause();
+
+      const voicePath = `assets/audio/voice_${story.id}_${pageNum}.mp3`;
+      extVoice.src = voicePath;
+      extVoice.onended = () => stopVoice();
+      extVoice.play().catch(() => {
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-HK';
+          utter.rate = 0.92;
+          utter.pitch = 1.08;
+          utter.onend = () => stopVoice();
+          window.speechSynthesis.speak(utter);
+        } else {
+          showToast('此瀏覽器不支援自動語音，請家長與孩子親子共讀！📖');
+          stopVoice();
+        }
+      });
+    }
+
+    function stopVoice() {
+      currentState.voicePlaying = false;
+      document.getElementById('voice-icon').textContent = '🗣️';
+      document.getElementById('voice-label').textContent = '朗讀本頁';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('external-voice-player').pause();
+    }
+
+    function stopAllAudio() {
+      stopVoice();
+      if (currentState.bgmPlaying) toggleBGM();
     }
 
     /* =====================================================================
        六、 即時 QR Code 生成（供家長掃碼帶走個人化繪本）
        ===================================================================== */
+    const GITHUB_BASE_URL = 'https://hyyan-lwcps.github.io/2627OpenDay/';
+
     function getShareableUrl() {
-      const url = new URL(window.location.href);
+      const isGitHub = window.location.hostname.includes('github.io');
+      const baseUrl = isGitHub ? `${window.location.origin}${window.location.pathname}` : GITHUB_BASE_URL;
+      const url = new URL(baseUrl);
       url.searchParams.set('name', currentState.childName);
       url.searchParams.set('story', currentState.storyId);
+      url.searchParams.set('pdf', '1');
       return url.toString();
     }
 
@@ -1579,22 +1486,22 @@
       inlineEl.innerHTML = '';
       new QRCode(inlineEl, {
         text: shareUrl,
-        width: 112,
-        height: 112,
-        colorDark: '#164A32',
+        width: 116,
+        height: 116,
+        colorDark: '#000000',
         colorLight: '#FFFFFF',
-        correctLevel: QRCode.CorrectLevel.M
+        correctLevel: QRCode.CorrectLevel.L
       });
 
       const modalEl = document.getElementById('modal-qrcode');
       modalEl.innerHTML = '';
       new QRCode(modalEl, {
         text: shareUrl,
-        width: 210,
-        height: 210,
-        colorDark: '#164A32',
+        width: 220,
+        height: 220,
+        colorDark: '#000000',
         colorLight: '#FFFFFF',
-        correctLevel: QRCode.CorrectLevel.M
+        correctLevel: QRCode.CorrectLevel.L
       });
     }
 
@@ -1605,25 +1512,293 @@
       modal.classList.add('flex');
     }
 
-    function closeQrModal() {
+    function closeQrModal(e) {
+      if (e && e.target !== e.currentTarget) return;
       const modal = document.getElementById('qr-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
     function copyShareLink() {
-      const shareUrl = getShareableUrl();
+      const url = getShareableUrl();
       const tempInput = document.createElement('input');
-      tempInput.value = shareUrl;
+      tempInput.value = url;
       document.body.appendChild(tempInput);
       tempInput.select();
       document.execCommand('copy');
       document.body.removeChild(tempInput);
-      showToast('已複製專屬繪本連結！📋');
+      showToast('已複製專屬繪本網址！可直接貼給家長 📲');
     }
 
     /* =====================================================================
-       七、 飄雪背景動畫與工具函式
+       七、 前端一鍵自動合成並下載個人化 PDF 繪本（相容 iPhone/Android 手機）
+       ===================================================================== */
+    let generatedPdfBlobUrl = null;
+    let generatedPdfFilename = '聖誕專屬繪本.pdf';
+
+    function triggerParentAutoPdfModal() {
+      const modal = document.getElementById('parent-pdf-modal');
+      const nameEl = document.getElementById('parent-modal-name');
+      const statusEl = document.getElementById('parent-modal-status');
+      const progressWrap = document.getElementById('pdf-progress-wrap');
+      const readyActions = document.getElementById('pdf-ready-actions');
+
+      nameEl.textContent = currentState.childName || '小朋友';
+      statusEl.textContent = '正在為您自動合成個人化 PDF 繪本，請稍候...';
+      progressWrap.classList.remove('hidden');
+      readyActions.classList.add('hidden');
+      readyActions.classList.remove('flex');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      downloadPersonalizedPDF(null, true);
+    }
+
+    function closeParentPdfModal() {
+      const modal = document.getElementById('parent-pdf-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openPdfInNewTab() {
+      if (generatedPdfBlobUrl) {
+        window.open(generatedPdfBlobUrl, '_blank');
+      }
+    }
+
+    async function downloadPersonalizedPDF(btnEl, isAutoModal = false) {
+      if (!window.jspdf || !window.html2canvas) {
+        showToast('PDF 元件載入中，請稍候再試！');
+        return;
+      }
+
+      const story = STORIES[currentState.storyId];
+      const childName = currentState.childName || '小作家';
+      const labelEl = btnEl ? btnEl.querySelector('.pdf-btn-label') : null;
+      const originalText = labelEl ? labelEl.textContent : '';
+      const progressBar = document.getElementById('pdf-progress-bar');
+
+      if (btnEl) btnEl.disabled = true;
+      if (labelEl) labelEl.textContent = '正在合成專屬 PDF...';
+      if (!isAutoModal) showToast('正在為您合成專屬 PDF 繪本，請稍候 ✨');
+      if (progressBar) progressBar.style.width = '20%';
+
+      const stage = document.getElementById('pdf-render-stage');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [794, 1123] });
+
+      try {
+        const resolvedImages = await Promise.all(
+          story.pages.map((p, idx) => loadImageForPdf(p.image, story, idx))
+        );
+        if (progressBar) progressBar.style.width = '40%';
+
+        const coverHtml = `
+          <div style="width:794px;height:1123px;background:linear-gradient(180deg,#164A32 0%,#0D2E1F 100%);padding:48px;box-sizing:border-box;font-family:'Zen Maru Gothic','Noto Sans TC',sans-serif;display:flex;flex-direction:column;justify-content:space-between;align-items:center;border:16px solid #F4C44E;">
+            <div style="text-align:center;margin-top:16px;">
+              <div style="display:inline-block;background:#C81D25;color:#FFF;padding:8px 24px;border-radius:999px;font-size:20px;font-weight:900;letter-spacing:2px;margin-bottom:16px;">
+                🎄 聖誕奇妙書屋 • AI 互動繪本紀念冊 📚
+              </div>
+              <h1 style="color:#FFE082;font-size:46px;font-weight:900;margin:0;line-height:1.3;">
+                ${escapeHtml(story.title)}
+              </h1>
+            </div>
+
+            <div style="width:360px;height:480px;border-radius:24px;overflow:hidden;border:8px solid #FFFDF7;box-shadow:0 16px 36px rgba(0,0,0,0.45);background:#FFFDF7;">
+              <img src="${resolvedImages[0]}" style="width:100%;height:100%;object-fit:cover;" />
+            </div>
+
+            <div style="width:100%;background:#FFFDF7;border-radius:28px;padding:30px 36px;border:5px solid #F4C44E;box-sizing:border-box;text-align:center;">
+              <div style="font-size:22px;font-weight:900;color:#C81D25;margin-bottom:10px;">
+                🎅 給【${escapeHtml(childName)}】的專屬聖誕邀請函
+              </div>
+              <p style="font-size:22px;font-weight:700;color:#2D2A26;line-height:1.7;margin:0;">
+                Ho Ho Ho！親愛的 <span style="color:#C81D25;font-weight:900;">${escapeHtml(childName)}</span>，謝謝你跟隨 ${story.partner.name} 前往 ${story.location.name}，成功找回 ${story.item.name}！祝你聖誕快樂，天天都愛看故事書！
+              </p>
+            </div>
+          </div>
+        `;
+
+        stage.innerHTML = coverHtml;
+        const coverCanvas = await html2canvas(stage.firstElementChild, { scale: 1.3, useCORS: true });
+        pdf.addImage(coverCanvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 794, 1123);
+        if (progressBar) progressBar.style.width = '55%';
+
+        for (let i = 0; i < story.pages.length; i++) {
+          pdf.addPage([794, 1123], 'portrait');
+          const pageHtml = `
+            <div style="width:794px;height:1123px;background:#FFFDF7;padding:52px;box-sizing:border-box;font-family:'Zen Maru Gothic','Noto Sans TC',sans-serif;display:flex;flex-direction:column;justify-content:space-between;border:14px solid #D4A338;">
+              <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #F3E5C2;padding-bottom:16px;">
+                <span style="font-size:24px;font-weight:900;color:#164A32;">${escapeHtml(story.title)}</span>
+                <span style="font-size:20px;font-weight:900;color:#C81D25;background:#FFF3CD;padding:6px 18px;border-radius:999px;">
+                  小讀者：${escapeHtml(childName)}（第 ${i + 1} / 4 頁）
+                </span>
+              </div>
+
+              <div style="width:450px;height:600px;margin:16px auto;border-radius:24px;overflow:hidden;border:6px solid #F3E5C2;box-shadow:0 12px 28px rgba(0,0,0,0.15);background:#F6EFE0;">
+                <img src="${resolvedImages[i]}" style="width:100%;height:100%;object-fit:cover;" />
+              </div>
+
+              <div style="background:#FFF8E7;border-radius:24px;padding:28px 34px;border:3px solid #F4C44E;">
+                <p style="font-size:28px;font-weight:700;color:#2D2A26;line-height:1.85;margin:0;">
+                  ${escapeHtml(story.pages[i].text)}
+                </p>
+              </div>
+            </div>
+          `;
+          stage.innerHTML = pageHtml;
+          const pageCanvas = await html2canvas(stage.firstElementChild, { scale: 1.3, useCORS: true });
+          pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 794, 1123);
+          if (progressBar) progressBar.style.width = `${55 + (i + 1) * 11}%`;
+        }
+
+        const cleanTitle = story.title.replace(/[《》]/g, '');
+        generatedPdfFilename = `${childName}_${cleanTitle}.pdf`;
+
+        // 產生標準 Blob URL，確保 iPhone Safari 與 Android 手機皆可下載或直接預覽
+        const pdfBlob = pdf.output('blob');
+        if (generatedPdfBlobUrl) URL.revokeObjectURL(generatedPdfBlobUrl);
+        generatedPdfBlobUrl = URL.createObjectURL(pdfBlob);
+
+        const directLink = document.getElementById('pdf-direct-download-link');
+        if (directLink) {
+          directLink.href = generatedPdfBlobUrl;
+          directLink.download = generatedPdfFilename;
+        }
+
+        // 自動觸發下載連結
+        const autoAnchor = document.createElement('a');
+        autoAnchor.href = generatedPdfBlobUrl;
+        autoAnchor.download = generatedPdfFilename;
+        document.body.appendChild(autoAnchor);
+        autoAnchor.click();
+        document.body.removeChild(autoAnchor);
+
+        // 更新家長手機彈窗狀態（提供明確的「儲存 PDF」與「直接開啟閱讀」按鈕，解決 iOS Safari 限制）
+        const statusEl = document.getElementById('parent-modal-status');
+        const progressWrap = document.getElementById('pdf-progress-wrap');
+        const readyActions = document.getElementById('pdf-ready-actions');
+        if (statusEl) statusEl.textContent = '🎉 專屬 PDF 繪本已製作完成！如未自動下載，請點擊下方按鈕儲存：';
+        if (progressWrap) progressWrap.classList.add('hidden');
+        if (readyActions) {
+          readyActions.classList.remove('hidden');
+          readyActions.classList.add('flex');
+        }
+        if (!isAutoModal) {
+          triggerParentAutoPdfModal();
+          document.getElementById('parent-modal-status').textContent = '🎉 專屬 PDF 繪本已製作完成！請點擊下方按鈕儲存或開啟：';
+          document.getElementById('pdf-progress-wrap').classList.add('hidden');
+          document.getElementById('pdf-ready-actions').classList.remove('hidden');
+          document.getElementById('pdf-ready-actions').classList.add('flex');
+        }
+      } catch (err) {
+        showToast('生成 PDF 時發生異常，請重試一次！');
+      } finally {
+        stage.innerHTML = '';
+        if (btnEl) btnEl.disabled = false;
+        if (labelEl) labelEl.textContent = originalText;
+      }
+    }
+
+    function loadImageForPdf(src, story, pageIdx) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth || 600;
+            c.height = img.naturalHeight || 800;
+            c.getContext('2d').drawImage(img, 0, 0);
+            resolve(c.toDataURL('image/jpeg', 0.9));
+          } catch (e) {
+            resolve(createFallbackIllustration(story, pageIdx));
+          }
+        };
+        img.onerror = () => resolve(createFallbackIllustration(story, pageIdx));
+        img.src = src;
+      });
+    }
+
+    /* =====================================================================
+       八、 內建水彩風格預設插畫產生器（尚未上傳圖片時的預覽備援）
+       ===================================================================== */
+    function createFallbackIllustration(story, pageIdx) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 600;
+      canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+
+      const isLib = story.location.id === 'library';
+      const grad = ctx.createLinearGradient(0, 0, 0, 800);
+      if (isLib) {
+        grad.addColorStop(0, '#2B4C3F');
+        grad.addColorStop(0.55, '#8B5A2B');
+        grad.addColorStop(1, '#F3D59B');
+      } else {
+        grad.addColorStop(0, '#FF9EBB');
+        grad.addColorStop(0.55, '#FFE5EC');
+        grad.addColorStop(1, '#FFF8E7');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 600, 800);
+
+      ctx.fillStyle = 'rgba(255, 243, 176, 0.35)';
+      ctx.beginPath();
+      ctx.arc(300, 320, 190, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      let mainEmoji = story.location.icon;
+      let subLabel = '推開奇幻大門...';
+      if (pageIdx === 1) {
+        mainEmoji = story.partner.icon;
+        subLabel = `${story.partner.name} 請求幫忙！`;
+      } else if (pageIdx === 2) {
+        mainEmoji = story.item.icon;
+        subLabel = `找到了 ${story.item.name}！`;
+      } else if (pageIdx === 3) {
+        mainEmoji = '🎅';
+        subLabel = '聖誕快樂，任務完成！';
+      }
+
+      ctx.font = '150px serif';
+      ctx.fillText(mainEmoji, 300, 310);
+
+      if (pageIdx === 3) {
+        ctx.font = '85px serif';
+        ctx.fillText(story.partner.icon, 430, 360);
+      }
+
+      ctx.fillStyle = '#C81D25';
+      ctx.beginPath();
+      ctx.roundRect(120, 690, 140, 130, 50);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(340, 690, 140, 130, 50);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 253, 247, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(50, 520, 500, 110, 24);
+      ctx.fill();
+
+      ctx.fillStyle = '#164A32';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText(subLabel, 300, 562);
+
+      ctx.fillStyle = '#7F5539';
+      ctx.font = '18px sans-serif';
+      ctx.fillText(`（預覽插畫：放入 assets/images/${story.id}_${pageIdx + 1}.jpg 自動替換）`, 300, 602);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    /* =====================================================================
+       九、 飄雪背景特效與工具函數
        ===================================================================== */
     function initSnowfall() {
       const canvas = document.getElementById('snow-canvas');
@@ -1641,33 +1816,29 @@
         y: Math.random() * height,
         r: Math.random() * 3.2 + 1.2,
         speedY: Math.random() * 1.1 + 0.4,
-        speedX: Math.random() * 0.6 - 0.3,
-        opacity: Math.random() * 0.6 + 0.25
+        speedX: Math.random() * 0.6 - 0.3
       }));
 
-      function drawSnow() {
+      function draw() {
         ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
         flakes.forEach(f => {
-          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-          ctx.fill();
-
           f.y += f.speedY;
           f.x += f.speedX;
-          if (f.y > height) {
-            f.y = -5;
-            f.x = Math.random() * width;
-          }
+          if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
           if (f.x > width) f.x = 0;
           if (f.x < 0) f.x = width;
         });
-        requestAnimationFrame(drawSnow);
+        ctx.fill();
+        requestAnimationFrame(draw);
       }
-      drawSnow();
+      draw();
     }
 
-    let toastTimeout = null;
+    let toastTimer = null;
     function showToast(msg) {
       const box = document.getElementById('toast-box');
       const text = document.getElementById('toast-text');
@@ -1675,21 +1846,19 @@
       box.classList.remove('opacity-0', '-translate-y-4');
       box.classList.add('opacity-100', 'translate-y-0');
 
-      if (toastTimeout) clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         box.classList.add('opacity-0', '-translate-y-4');
         box.classList.remove('opacity-100', 'translate-y-0');
-      }, 2400);
+      }, 2800);
     }
 
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[m]));
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
   </script>
 </body>
