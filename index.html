@@ -412,13 +412,6 @@
           </div>
         </div>
 
-        <!-- 服務生快速預覽列（方便測試第 01 本插畫效果） -->
-        <div class="mt-8 pt-4 border-t border-amber-200/80 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-gray-500">
-          <span>💡 支援 2 × 2 × 2 共 8 款奇幻組合（內建防連續重複機制）</span>
-          <button
-            type="button"
-            onclick="quickPreviewStory01()"
-            class="text-emerald-800 font-bold underline hover:text-emerald-600 cursor-pointer"
         <!-- 服務生提示列 -->
         <div class="mt-8 pt-4 border-t border-amber-200/80 text-center text-xs sm:text-sm text-gray-500">
           <span>💡 支援 2 × 2 × 2 共 8 款奇幻組合（內建防連續重複機制）</span>
@@ -431,28 +424,41 @@
          ========================================================= -->
     <section id="storybook-view" class="hidden pop-in">
       
-      <!-- 頂部功能操作列 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/15 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-white/20">
+      <!-- 頂部功能導覽列 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white/10 backdrop-blur-md border border-white/20 p-3 rounded-2xl">
         <button
           type="button"
           onclick="returnToConsole()"
-          class="bg-white/90 hover:bg-white text-emerald-950 font-bold px-4 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
+          class="bg-white/90 hover:bg-white text-emerald-950 font-black px-4 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
         >
-          <span>🔄</span>
+          <span>⬅️</span>
           <span>下一位小朋友</span>
         </button>
 
-        <div class="flex items-center gap-2">
-          <!-- 背景音樂開關 -->
-          <button
-            id="bgm-toggle-btn"
-            type="button"
-            onclick="toggleBGM()"
-            class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold px-3.5 py-2.5 rounded-xl text-sm sm:text-base shadow flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <span id="bgm-icon">🔇</span>
-            <span id="bgm-label">背景音樂：關</span>
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 背景音樂開關與音量調節 -->
+          <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-950 font-bold px-3 py-2 rounded-xl text-sm sm:text-base shadow">
+            <button
+              id="bgm-toggle-btn"
+              type="button"
+              onclick="toggleBGM()"
+              class="hover:text-red-700 flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <span id="bgm-icon">🎵</span>
+              <span id="bgm-label">音樂：開</span>
+            </button>
+            <input
+              id="bgm-volume-slider"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value="0.35"
+              oninput="setBGMVolume(this.value)"
+              title="調節背景音樂音量"
+              class="w-16 sm:w-20 accent-[#C81D25] cursor-pointer"
+            />
+          </div>
 
           <!-- 語音朗讀按鈕 -->
           <button
@@ -510,7 +516,43 @@
             <!-- 3D 翻頁動態紙張層（翻頁時由 JS 啟動 180 度空間翻轉） -->
             <div id="flip-animation-layer" class="hidden"></div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 min-h-[440px] md:min-h-[500px]">
+            <!-- 封面頁模式（第 0 頁：精裝封面插畫 ＋ 書腰書名 ＋ 小作家署名） -->
+            <div id="book-cover-spread" class="p-6 sm:p-8 md:p-10 bg-gradient-to-b from-[#FFF8E7] to-[#F3E5C2] min-h-[460px] md:min-h-[520px] flex flex-col items-center justify-center text-center relative">
+              <div class="w-full max-w-[340px] sm:max-w-[370px] aspect-[3/4] rounded-2xl overflow-hidden shadow-2xl border-4 border-amber-400 bg-amber-100 relative mb-5 group">
+                <img
+                  id="cover-illustration"
+                  src=""
+                  alt="繪本封面"
+                  class="w-full h-full object-cover"
+                />
+                <!-- 頂部校本活動徽章 -->
+                <div class="absolute top-3 left-1/2 -translate-x-1/2 bg-[#C81D25]/95 text-amber-200 text-xs font-black px-3.5 py-1 rounded-full shadow-md whitespace-nowrap border border-amber-300/60">
+                  🎄 聖誕奇妙書屋 • 專屬典藏版
+                </div>
+                <!-- 底部書腰書名與小作家署名（自動疊加於封面插畫上） -->
+                <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#FFFDF7] via-[#FFFDF7]/95 to-[#FFFDF7]/85 backdrop-blur-sm border-t-3 border-amber-400 px-4 py-3.5 shadow-lg">
+                  <h2 id="cover-overlay-title" class="text-xl sm:text-2xl font-black text-[#164A32] leading-snug mb-1">
+                    《薑餅人與圖書館的鈴鐺》
+                  </h2>
+                  <p class="text-sm sm:text-base font-bold text-[#C81D25]">
+                    小作者：<span id="cover-overlay-author" class="underline decoration-amber-400 decoration-2">梓軒</span>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="changePage(1)"
+                class="btn-red py-3.5 px-8 rounded-2xl font-black text-xl sm:text-2xl flex items-center justify-center gap-2 cursor-pointer shadow-xl"
+              >
+                <span>📖</span>
+                <span>翻開封面，開始閱讀故事</span>
+                <span>▶</span>
+              </button>
+            </div>
+
+            <!-- 內頁閱讀模式（第 1 ~ 4 頁雙頁攤開） -->
+            <div id="book-inner-spread" class="hidden grid grid-cols-1 md:grid-cols-12 min-h-[440px] md:min-h-[500px]">
               
               <!-- 左頁：全幅插畫區（點擊可返回上一頁） -->
               <div onclick="handleLeftPageClick()" title="點擊返回上一頁" class="md:col-span-6 bg-[#F6EFE0] p-4 sm:p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-amber-200/80 relative cursor-pointer group">
@@ -557,7 +599,7 @@
                       class="py-3.5 px-4 rounded-2xl font-black text-lg sm:text-xl bg-amber-100 hover:bg-amber-200 text-amber-950 disabled:opacity-35 disabled:pointer-events-none transition flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>◀</span>
-                      <span>上一頁</span>
+                      <span id="prev-btn-text">返回封面</span>
                     </button>
 
                     <button
@@ -942,10 +984,11 @@
     let currentState = {
       childName: '',
       storyId: null,
-      pageIndex: 0,
+      pageIndex: -1, // -1 代表精裝封面頁，0 ~ 3 代表內頁第 1 ~ 4 頁
       isSpinning: false,
       isFlipping: false,
       bgmPlaying: false,
+      bgmVolume: 0.35,
       voicePlaying: false,
       isParentDevice: false
     };
@@ -965,7 +1008,7 @@
       if (storyParam && STORIES[storyParam]) {
         currentState.childName = (nameParam && nameParam.trim()) ? nameParam.trim() : '小作家';
         currentState.storyId = storyParam;
-        currentState.pageIndex = 0;
+        currentState.pageIndex = -1;
         currentState.isParentDevice = true;
         showStorybookView();
 
@@ -1097,7 +1140,7 @@
 
     function launchStorybook() {
       if (!currentState.storyId) return;
-      currentState.pageIndex = 0;
+      currentState.pageIndex = -1;
       try {
         if (window.location.protocol !== 'blob:' && window.history && window.history.pushState) {
           const newUrl = `${window.location.pathname}?name=${encodeURIComponent(currentState.childName)}&story=${currentState.storyId}`;
@@ -1154,24 +1197,56 @@
         qrCardDesc.innerHTML = '請家長用<strong>自己的手機相機</strong>掃描右側 QR Code，手機打開後將<strong>自動為您生成個人化 PDF 繪本</strong>！';
       }
 
-      renderBookPage(0, 0);
+      renderBookPage(-1, 0);
       generateShareQRCodes();
+
+      // 進入繪本時預設開啟對應場景的背景音樂
+      startBGM();
     }
 
     function renderBookPage(index, direction = 0) {
       const story = STORIES[currentState.storyId];
-      const pageData = story.pages[index];
       const total = story.pages.length;
-
-      const imgEl = document.getElementById('page-illustration');
-      const textEl = document.getElementById('page-story-text');
+      const coverSpread = document.getElementById('book-cover-spread');
+      const innerSpread = document.getElementById('book-inner-spread');
 
       if (direction !== 0) {
-        trigger3DPageFlip(direction, pageData.text, story.pages[index + direction]?.text || pageData.text);
+        const previewText = index >= 0 ? story.pages[index].text : story.title;
+        const prevText = (index - direction) >= 0 ? story.pages[index - direction].text : story.title;
+        trigger3DPageFlip(direction, previewText, prevText);
         playPageFlipSound();
       }
 
       setTimeout(() => {
+        // 第 -1 頁：顯示精裝封面插畫 ＋ 疊加書名與小作家署名
+        if (index === -1) {
+          coverSpread.classList.remove('hidden');
+          innerSpread.classList.add('hidden');
+
+          const coverImg = document.getElementById('cover-illustration');
+          coverImg.onerror = function () {
+            // 若尚未上傳 01_cover~04_cover，自動改用該故事第 1 頁插畫，再無則用預設圖
+            this.onerror = function () {
+              this.onerror = null;
+              this.src = createFallbackIllustration(story, 0);
+            };
+            this.src = story.pages[0].image;
+          };
+          coverImg.src = `assets/images/${story.id}_cover.jpg`;
+
+          document.getElementById('cover-overlay-title').textContent = story.title;
+          document.getElementById('cover-overlay-author').textContent = currentState.childName;
+          return;
+        }
+
+        // 第 0 ~ 3 頁：顯示內頁雙頁閱讀器
+        coverSpread.classList.add('hidden');
+        innerSpread.classList.remove('hidden');
+
+        const pageData = story.pages[index];
+        const imgEl = document.getElementById('page-illustration');
+        const textEl = document.getElementById('page-story-text');
+
         imgEl.onerror = function () {
           this.onerror = null;
           this.src = createFallbackIllustration(story, index);
@@ -1193,7 +1268,11 @@
           dotsEl.appendChild(dot);
         }
 
-        document.getElementById('prev-page-btn').disabled = (index === 0);
+        const prevBtnText = document.getElementById('prev-btn-text');
+        if (prevBtnText) {
+          prevBtnText.textContent = index === 0 ? '返回封面' : '上一頁';
+        }
+
         const nextBtnText = document.getElementById('next-btn-text');
         const cornerHint = document.getElementById('page-corner-hint');
         if (index === total - 1) {
@@ -1245,7 +1324,7 @@
       const story = STORIES[currentState.storyId];
       const nextIdx = currentState.pageIndex + delta;
 
-      if (nextIdx < 0) return;
+      if (nextIdx < -1) return;
       if (nextIdx >= story.pages.length) {
         openQrModal();
         showToast('太棒了！你成功幫聖誕老人找回寶物啦！🎉');
@@ -1257,7 +1336,7 @@
     }
 
     function handleLeftPageClick() {
-      if (currentState.pageIndex > 0) {
+      if (currentState.pageIndex >= 0) {
         changePage(-1);
       }
     }
@@ -1319,12 +1398,12 @@
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1100, ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(2400, ctx.currentTime + duration);
-        filter.Q.value = 1.4;
+        filter.frequency.setValueAtTime(950, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(2200, ctx.currentTime + duration);
+        filter.Q.value = 1.2;
 
         const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.35, ctx.currentTime);
+        gain.gain.setValueAtTime(0.45, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
 
         noise.connect(filter);
@@ -1342,45 +1421,77 @@
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1567.98, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.frequency.exponentialRampToValueAtTime(1567.98, ctx.currentTime + 0.18);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start();
-        osc.stop(ctx.currentTime + 0.45);
+        osc.stop(ctx.currentTime + 0.35);
       } catch (e) {}
     }
 
-    function toggleBGM() {
+    function setBGMVolume(val) {
+      const vol = Math.max(0, Math.min(1, parseFloat(val)));
+      currentState.bgmVolume = vol;
+      const extPlayer = document.getElementById('external-bgm-player');
+      if (extPlayer) {
+        extPlayer.volume = vol;
+      }
+      if (vol === 0 && currentState.bgmPlaying) {
+        document.getElementById('bgm-icon').textContent = '🔇';
+      } else if (vol > 0 && currentState.bgmPlaying) {
+        document.getElementById('bgm-icon').textContent = '🎵';
+      } else if (vol > 0 && !currentState.bgmPlaying) {
+        startBGM();
+      }
+    }
+
+    function startBGM() {
       const btnIcon = document.getElementById('bgm-icon');
       const btnLabel = document.getElementById('bgm-label');
       const extPlayer = document.getElementById('external-bgm-player');
       const story = STORIES[currentState.storyId];
+      if (!story) return;
 
-      if (currentState.bgmPlaying) {
-        currentState.bgmPlaying = false;
-        btnIcon.textContent = '🔇';
-        btnLabel.textContent = '背景音樂：關';
-        extPlayer.pause();
-        if (bgmInterval) {
-          clearInterval(bgmInterval);
-          bgmInterval = null;
-        }
-      } else {
-        currentState.bgmPlaying = true;
-        btnIcon.textContent = '🎵';
-        btnLabel.textContent = '背景音樂：開';
+      currentState.bgmPlaying = true;
+      btnIcon.textContent = currentState.bgmVolume === 0 ? '🔇' : '🎵';
+      btnLabel.textContent = '音樂：開';
 
-        const bgmFile = story.location.bgmType === 'library'
-          ? 'assets/audio/bgm_library.mp3'
-          : 'assets/audio/bgm_candy.mp3';
+      const bgmFile = story.location.bgmType === 'library'
+        ? 'assets/audio/bgm_library.mp3'
+        : 'assets/audio/bgm_candy.mp3';
 
+      if (!extPlayer.src.endsWith(bgmFile)) {
         extPlayer.src = bgmFile;
-        extPlayer.volume = 0.25;
-        extPlayer.play().catch(() => {
-          startSynthChristmasMusicBox(story.location.bgmType);
-        });
+      }
+      extPlayer.volume = currentState.bgmVolume;
+      extPlayer.play().catch(() => {
+        // 若瀏覽器阻擋純自動播放，則啟動內建輕柔八音盒備援，待用戶點擊任何處再切換
+        startSynthChristmasMusicBox(story.location.bgmType);
+      });
+    }
+
+    function stopBGM() {
+      const btnIcon = document.getElementById('bgm-icon');
+      const btnLabel = document.getElementById('bgm-label');
+      const extPlayer = document.getElementById('external-bgm-player');
+
+      currentState.bgmPlaying = false;
+      btnIcon.textContent = '🔇';
+      btnLabel.textContent = '音樂：關';
+      extPlayer.pause();
+      if (bgmInterval) {
+        clearInterval(bgmInterval);
+        bgmInterval = null;
+      }
+    }
+
+    function toggleBGM() {
+      if (currentState.bgmPlaying) {
+        stopBGM();
+      } else {
+        startBGM();
       }
     }
 
@@ -1402,7 +1513,7 @@
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq, ctx.currentTime);
-          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          gain.gain.setValueAtTime(0.16 * currentState.bgmVolume, ctx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + 0.55);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -1427,11 +1538,27 @@
     function speakCurrentPage() {
       const story = STORIES[currentState.storyId];
       const pageNum = currentState.pageIndex + 1;
-      const text = story.pages[currentState.pageIndex].text;
+      const text = currentState.pageIndex < 0
+        ? `${story.title}，小作者：${currentState.childName}`
+        : story.pages[currentState.pageIndex].text;
       const extVoice = document.getElementById('external-voice-player');
 
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       extVoice.pause();
+
+      if (currentState.pageIndex < 0) {
+        if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-HK';
+          utter.rate = 0.92;
+          utter.pitch = 1.08;
+          utter.onend = () => stopVoice();
+          window.speechSynthesis.speak(utter);
+        } else {
+          stopVoice();
+        }
+        return;
+      }
 
       const voicePath = `assets/audio/voice_${story.id}_${pageNum}.mp3`;
       extVoice.src = voicePath;
@@ -1589,31 +1716,38 @@
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'px', format: [794, 1123] });
 
       try {
-        const resolvedImages = await Promise.all(
-          story.pages.map((p, idx) => loadImageForPdf(p.image, story, idx))
-        );
+        const coverImgPromise = loadImageWithCoverFallback(`assets/images/${story.id}_cover.jpg`, story);
+        const resolvedImages = await Promise.all([
+          coverImgPromise,
+          ...story.pages.map((p, idx) => loadImageForPdf(p.image, story, idx))
+        ]);
         if (progressBar) progressBar.style.width = '40%';
 
         const coverHtml = `
           <div style="width:794px;height:1123px;background:linear-gradient(180deg,#164A32 0%,#0D2E1F 100%);padding:48px;box-sizing:border-box;font-family:'Zen Maru Gothic','Noto Sans TC',sans-serif;display:flex;flex-direction:column;justify-content:space-between;align-items:center;border:16px solid #F4C44E;">
-            <div style="text-align:center;margin-top:16px;">
-              <div style="display:inline-block;background:#C81D25;color:#FFF;padding:8px 24px;border-radius:999px;font-size:20px;font-weight:900;letter-spacing:2px;margin-bottom:16px;">
+            <div style="text-align:center;margin-top:8px;">
+              <div style="display:inline-block;background:#C81D25;color:#FFF;padding:8px 24px;border-radius:999px;font-size:20px;font-weight:900;letter-spacing:2px;">
                 🎄 聖誕奇妙書屋 • AI 互動繪本紀念冊 📚
               </div>
-              <h1 style="color:#FFE082;font-size:46px;font-weight:900;margin:0;line-height:1.3;">
-                ${escapeHtml(story.title)}
-              </h1>
             </div>
 
-            <div style="width:360px;height:480px;border-radius:24px;overflow:hidden;border:8px solid #FFFDF7;box-shadow:0 16px 36px rgba(0,0,0,0.45);background:#FFFDF7;">
+            <div style="position:relative;width:390px;height:520px;border-radius:24px;overflow:hidden;border:8px solid #FFFDF7;box-shadow:0 16px 36px rgba(0,0,0,0.45);background:#FFFDF7;">
               <img src="${resolvedImages[0]}" style="width:100%;height:100%;object-fit:cover;" />
+              <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(255,253,247,0.95);border-top:4px solid #F4C44E;padding:16px 20px;text-align:center;">
+                <div style="font-size:28px;font-weight:900;color:#164A32;line-height:1.25;margin-bottom:4px;">
+                  ${escapeHtml(story.title)}
+                </div>
+                <div style="font-size:20px;font-weight:900;color:#C81D25;">
+                  小作者：${escapeHtml(childName)}
+                </div>
+              </div>
             </div>
 
-            <div style="width:100%;background:#FFFDF7;border-radius:28px;padding:30px 36px;border:5px solid #F4C44E;box-sizing:border-box;text-align:center;">
-              <div style="font-size:22px;font-weight:900;color:#C81D25;margin-bottom:10px;">
+            <div style="width:100%;background:#FFFDF7;border-radius:28px;padding:28px 34px;border:5px solid #F4C44E;box-sizing:border-box;text-align:center;">
+              <div style="font-size:22px;font-weight:900;color:#C81D25;margin-bottom:8px;">
                 🎅 給【${escapeHtml(childName)}】的專屬聖誕邀請函
               </div>
-              <p style="font-size:22px;font-weight:700;color:#2D2A26;line-height:1.7;margin:0;">
+              <p style="font-size:21px;font-weight:700;color:#2D2A26;line-height:1.68;margin:0;">
                 Ho Ho Ho！親愛的 <span style="color:#C81D25;font-weight:900;">${escapeHtml(childName)}</span>，謝謝你跟隨 ${story.partner.name} 前往 ${story.location.name}，成功找回 ${story.item.name}！祝你聖誕快樂，天天都愛看故事書！
               </p>
             </div>
@@ -1637,7 +1771,7 @@
               </div>
 
               <div style="width:450px;height:600px;margin:16px auto;border-radius:24px;overflow:hidden;border:6px solid #F3E5C2;box-shadow:0 12px 28px rgba(0,0,0,0.15);background:#F6EFE0;">
-                <img src="${resolvedImages[i]}" style="width:100%;height:100%;object-fit:cover;" />
+                <img src="${resolvedImages[i + 1]}" style="width:100%;height:100%;object-fit:cover;" />
               </div>
 
               <div style="background:#FFF8E7;border-radius:24px;padding:28px 34px;border:3px solid #F4C44E;">
@@ -1656,7 +1790,6 @@
         const cleanTitle = story.title.replace(/[《》]/g, '');
         generatedPdfFilename = `${childName}_${cleanTitle}.pdf`;
 
-        // 產生標準 Blob URL，確保 iPhone Safari 與 Android 手機皆可下載或直接預覽
         const pdfBlob = pdf.output('blob');
         if (generatedPdfBlobUrl) URL.revokeObjectURL(generatedPdfBlobUrl);
         generatedPdfBlobUrl = URL.createObjectURL(pdfBlob);
@@ -1667,7 +1800,6 @@
           directLink.download = generatedPdfFilename;
         }
 
-        // 自動觸發下載連結
         const autoAnchor = document.createElement('a');
         autoAnchor.href = generatedPdfBlobUrl;
         autoAnchor.download = generatedPdfFilename;
@@ -1675,7 +1807,6 @@
         autoAnchor.click();
         document.body.removeChild(autoAnchor);
 
-        // 更新家長手機彈窗狀態（提供明確的「儲存 PDF」與「直接開啟閱讀」按鈕，解決 iOS Safari 限制）
         const statusEl = document.getElementById('parent-modal-status');
         const progressWrap = document.getElementById('pdf-progress-wrap');
         const readyActions = document.getElementById('pdf-ready-actions');
@@ -1685,20 +1816,38 @@
           readyActions.classList.remove('hidden');
           readyActions.classList.add('flex');
         }
-        if (!isAutoModal) {
-          triggerParentAutoPdfModal();
-          document.getElementById('parent-modal-status').textContent = '🎉 專屬 PDF 繪本已製作完成！請點擊下方按鈕儲存或開啟：';
-          document.getElementById('pdf-progress-wrap').classList.add('hidden');
-          document.getElementById('pdf-ready-actions').classList.remove('hidden');
-          document.getElementById('pdf-ready-actions').classList.add('flex');
-        }
+
+        if (!isAutoModal) showToast('專屬 PDF 繪本已開始下載！📥');
       } catch (err) {
-        showToast('生成 PDF 時發生異常，請重試一次！');
+        console.error(err);
+        const statusEl = document.getElementById('parent-modal-status');
+        if (statusEl) statusEl.textContent = '生成時發生小狀況，請點擊下方關閉後直接閱讀互動版繪本！';
+        showToast('生成 PDF 時發生小狀況，請再試一次！');
       } finally {
         stage.innerHTML = '';
         if (btnEl) btnEl.disabled = false;
         if (labelEl) labelEl.textContent = originalText;
       }
+    }
+
+    function loadImageWithCoverFallback(coverSrc, story) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth || 600;
+            c.height = img.naturalHeight || 800;
+            c.getContext('2d').drawImage(img, 0, 0);
+            resolve(c.toDataURL('image/jpeg', 0.9));
+          } catch (e) {
+            resolve(loadImageForPdf(story.pages[0].image, story, 0));
+          }
+        };
+        img.onerror = () => resolve(loadImageForPdf(story.pages[0].image, story, 0));
+        img.src = coverSrc;
+      });
     }
 
     function loadImageForPdf(src, story, pageIdx) {
