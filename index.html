@@ -1459,8 +1459,8 @@
       btnLabel.textContent = '音樂：開';
 
       const bgmFile = story.location.bgmType === 'library'
-        ? 'assets/audio/bgm_library.mp3'
-        : 'assets/audio/bgm_candy.mp3';
+        ? 'assets/audio/bgm_library.m4a'
+        : 'assets/audio/bgm_candy.m4a';
 
       if (!extPlayer.src.endsWith(bgmFile)) {
         extPlayer.src = bgmFile;
@@ -1560,7 +1560,7 @@
         return;
       }
 
-      const voicePath = `assets/audio/voice_${story.id}_${pageNum}.mp3`;
+      const voicePath = `assets/audio/${story.id}_${pageNum}.m4a`;
       extVoice.src = voicePath;
       extVoice.onended = () => stopVoice();
       extVoice.play().catch(() => {
